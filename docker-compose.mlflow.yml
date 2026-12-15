@@ -1,0 +1,27 @@
+# MLflow tracking server and model registry for the training pipeline.
+#   docker compose -f docker-compose.mlflow.yml up -d
+#   export MLFLOW_TRACKING_URI=http://localhost:5000
+#   python -m pipeline.run --register --promote
+# UI: http://localhost:5000 (experiments, run comparison, registered models and the @champion alias)
+name: caurong-mlflow
+
+services:
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.18.1
+    command:
+      - mlflow
+      - server
+      - --host=0.0.0.0
+      - --port=5000
+      - --backend-store-uri=sqlite:////mlflow/mlflow.db
+      - --artifacts-destination=/mlflow/artifacts
+      - --serve-artifacts
+      - --allowed-hosts=localhost:*,127.0.0.1:*,mlflow:*
+      - --workers=2
+    volumes:
+      - mlflow-data:/mlflow
+    ports: ["127.0.0.1:5000:5000"]
+    restart: unless-stopped
+
+volumes:
+  mlflow-data:

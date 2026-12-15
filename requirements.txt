@@ -26,6 +26,9 @@ onnx==1.23.2
 onnxslim==0.1.99
 nncf==3.5.0
 
+# Training pipeline: experiment tracking and model registry (pipeline/)
+mlflow==3.18.1
+
 # Tests and code quality
 pytest>=8.0
 pytest-grpc==0.8.0

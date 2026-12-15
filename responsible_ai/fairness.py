@@ -30,6 +30,7 @@ from inference_service.detector import (
     TILE_SCALE,
     TILE_SIZE,
     VISDRONE_TO_PROJECT,
+    class_mapping,
 )
 
 #: Size groups on the longer box side, in pixels of the 1290x725 reference frame.
@@ -134,6 +135,7 @@ def predict_tiles(
 ) -> list[list[Box]]:
     """Run the model on tiles exactly as the detector does (same size, classes and thresholds)."""
     thresholds = thresholds or DEFAULT_CLASS_CONFIDENCE
+    mapping = class_mapping(model.names)
     results = model.predict(tiles, imgsz=640, conf=min(thresholds.values()), device="cpu", verbose=False)
     out = []
     for result in results:
@@ -144,7 +146,7 @@ def predict_tiles(
             result.boxes.cls.int().tolist(),
             strict=True,
         ):
-            project = VISDRONE_TO_PROJECT.get(cls)
+            project = mapping.get(cls)
             if project is not None and score >= thresholds[CLASS_NAMES[project]]:
                 boxes.append(Box(CLASS_NAMES[project], x1, y1, x2, y2, score))
         out.append(boxes)

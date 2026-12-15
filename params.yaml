@@ -1,0 +1,29 @@
+# Parameters of the training pipeline (python -m pipeline.run).
+# Change a value and rerun: MLflow records the new run next to the earlier ones, and the
+# promotion gate decides whether the new model may replace the champion.
+
+train:
+  base_model: models/yolo26s_visdrone.pt   # VisDrone-pretrained YOLO26s (aerial views)
+  epochs: 60
+  patience: 20
+  imgsz: 640
+  batch: 8
+  freeze: 10          # first layers kept as trained on VisDrone
+  optimizer: AdamW
+  lr0: 0.002
+  seed: 0
+
+detector:
+  class_confidence: {car: 0.45, motorbike: 0.25, bus: 0.25, truck: 0.25}
+
+# A candidate is promoted to "champion" only if it passes every rule.
+gate:
+  max_abs_count_error: 0.15             # car and motorbike totals vs the 9 hand-counted frames
+  min_motorbike_r: 0.85                 # correlation of motorbike counts with the hand counts
+  min_far_side_motorbike_recall: 0.75   # fairness: motorbikes on the far side of the junction
+  max_int8_count_shift: 0.05            # the INT8 export may not move the totals by more than 5%
+  max_motorbike_mae_regression: 1.0     # vehicles per frame, compared with the current champion
+
+mlflow:
+  experiment: caurong-vehicle-counter
+  registered_model: caurong-vehicle-counter

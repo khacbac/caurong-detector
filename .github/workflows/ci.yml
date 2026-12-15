@@ -1,7 +1,8 @@
 # Continuous integration for caurong-detector.
 #
 #   lint   - ruff check and ruff format --check (PEP8, docstrings, imports)
-#   test   - all pytest suites on CPU, with a coverage gate of 80% on the services
+#   test   - data quality checks, then all pytest suites on CPU, with a coverage gate of 80%
+#            on the services
 #   docker - builds every image the compose files use (nothing is pushed)
 #
 # The jobs run in that order, so a style error stops the run before the slow steps.
@@ -58,6 +59,8 @@ jobs:
         run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: Data quality checks
+        run: python -m pipeline.data_checks > data_report.json || (cat data_report.json; exit 1)
       - name: Check that the compiled protos match detector.proto
         run: |
           python -m grpc_tools.protoc -I. --python_out=/tmp --pyi_out=/tmp --grpc_python_out=/tmp protos/detector.proto
@@ -83,6 +86,7 @@ jobs:
           path: |
             coverage.xml
             test-results.xml
+            data_report.json
 
   docker:
     name: Docker images

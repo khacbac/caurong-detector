@@ -55,6 +55,31 @@ CLASS_NAMES: tuple[str, ...] = ("car", "motorbike", "bus", "truck")
 #: VisDrone class id -> project class id (van counts as car; people classes are dropped).
 VISDRONE_TO_PROJECT: dict[int, int] = {3: 0, 4: 0, 9: 1, 8: 2, 5: 3}
 
+#: Model class name -> project class name. Any model whose classes carry these names can be
+#: plugged in (VisDrone-style heads, or a head trained directly on the 4 project classes).
+NAME_TO_PROJECT: dict[str, str] = {
+    "car": "car",
+    "van": "car",
+    "motor": "motorbike",
+    "motorbike": "motorbike",
+    "motorcycle": "motorbike",
+    "bus": "bus",
+    "truck": "truck",
+}
+
+
+def class_mapping(names: dict[int, str]) -> dict[int, int]:
+    """Map a model's class ids to project class ids by class name; other classes are dropped."""
+    mapping = {}
+    for class_id, name in names.items():
+        project = NAME_TO_PROJECT.get(str(name).lower())
+        if project is not None:
+            mapping[int(class_id)] = CLASS_NAMES.index(project)
+    if not mapping:
+        raise ValueError(f"the model has none of the vehicle classes {sorted(NAME_TO_PROJECT)}: {names}")
+    return mapping
+
+
 #: Default per-class score thresholds, tuned on 9 hand-counted frames: a higher bar for
 #: cars removes most double counts, while motorbikes need a low bar to be found at all.
 DEFAULT_CLASS_CONFIDENCE: dict[str, float] = {"car": 0.45, "motorbike": 0.25, "bus": 0.25, "truck": 0.25}
@@ -151,6 +176,7 @@ class VehicleDetector:
         self.class_confidence = {**DEFAULT_CLASS_CONFIDENCE, **(class_confidence or {})}
         self.nms_iou = nms_iou
         self.model = YOLO(self.model_path)
+        self.class_map = class_mapping(self.model.names)
         self._roi = PolygonPath(ROI_POLYGON)
         # One warm-up pass so that the first real request is not slowed by lazy initialisation.
         blank = np.zeros((REF_SIZE[1], REF_SIZE[0], 3), dtype=np.uint8)
@@ -238,7 +264,7 @@ class VehicleDetector:
             for (x1, y1, x2, y2), score, cls in zip(
                 boxes.xyxy.tolist(), boxes.conf.tolist(), boxes.cls.int().tolist(), strict=True
             ):
-                project_cls = VISDRONE_TO_PROJECT.get(cls)
+                project_cls = self.class_map.get(cls)
                 if project_cls is not None and score >= thresholds[CLASS_NAMES[project_cls]]:
                     rows.append(
                         [

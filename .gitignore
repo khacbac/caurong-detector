@@ -11,3 +11,7 @@ runs/train/*/weights/
 .coverage
 coverage.xml
 test-results.xml
+runs/pipeline/
+mlflow.db
+mlartifacts/
+data_report.json

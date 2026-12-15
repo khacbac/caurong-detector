@@ -74,8 +74,9 @@ caurong-detector/
 ├── tests/test_benchmark.py       # Test Lab 2: engine, DetectBatch, tải, gom batch
 ├── tests/test_responsible_ai.py  # Test ghép box, nhóm, điều kiện ảnh, EigenCAM, quyền riêng tư
 ├── tests/test_monitoring.py      # Test metrics, drift, và cấu hình Prometheus/Grafana khớp với code
+├── tests/test_pipeline.py        # Test kiểm tra dữ liệu, ánh xạ lớp, cổng kiểm định, model pyfunc
 ├── tests/test_units.py           # Unit test: health check, lỗi model, cấu hình, camera và server không phản hồi
-├── .github/workflows/ci.yml      # CI: lint → test + coverage → build Docker
+├── .github/workflows/ci.yml      # CI: lint → kiểm tra dữ liệu + test + coverage → build Docker
 ├── train_yolo26.py               # Script fine-tune
 ├── export_accelerated.py         # Lab 2: xuất ONNX / OpenVINO / TensorRT
 ├── Dockerfile                    # Multi-target: inference, ingestion, camera-sim
@@ -92,6 +93,10 @@ caurong-detector/
 ├── scripts/responsible_ai_report.py  # Chạy toàn bộ đánh giá, ghi docs/rai/*.json và hình
 ├── docs/RESPONSIBLE_AI.md        # Báo cáo Responsible AI
 ├── MODEL_CARD.md                 # Model card: mục đích, dữ liệu, kết quả, giới hạn
+├── params.yaml                   # Tham số train, ngưỡng phát hiện, luật cổng kiểm định, tên MLflow
+├── pipeline/                     # Pipeline ML: kiểm tra dữ liệu → train → đánh giá → INT8 → MLflow → cổng → registry
+├── docker-compose.mlflow.yml     # MLflow tracking server + registry (cổng 5000)
+├── docs/EXPERIMENTS.md           # Lịch sử model, sinh từ MLflow bằng python -m pipeline.report
 ├── requirements.txt
 └── pyproject.toml                # Cấu hình ruff (PEP8, docstring)
 ```
@@ -228,7 +233,7 @@ Ngưỡng 0,45 cho ô tô được chọn trên chính 9 khung hình này, nên 
 ## 7. Test
 
 ```bash
-pytest                       # 64 test: 16 Lab 1, 13 Lab 2, 13 unit, 10 monitoring, 12 Responsible AI
+pytest                       # 79 test: 16 Lab 1, 13 Lab 2, 13 unit, 10 monitoring, 12 Responsible AI, 15 pipeline
 pytest --cov                 # kèm coverage của inference_service và stream_ingestion (ngưỡng 80%, hiện 90%)
 pytest tests/test_grpc.py --grpc-fake-server   # Lab 1 qua server giả lập trong tiến trình (1 test cần cổng thật bị bỏ qua)
 ruff check . && ruff format --check .
@@ -486,3 +491,30 @@ python scripts/responsible_ai_report.py
 | Có chịu được khi điều kiện ảnh đổi không? | Ánh sáng và sương mù ảnh hưởng vừa phải. Mờ 5 px hoặc nhiễu nhẹ làm mất 40–50% xe máy. Đánh giá này đã phát hiện bộ giám sát drift ban đầu không báo được mờ và nhiễu; đã sửa, và giờ mọi điều kiện làm sai hơn 10% đều bật `ImageDrift`. |
 | Model nhìn vào đâu? | EigenCAM lớp P3: xe riêng lẻ sáng rõ, còn cụm xe máy dày đặc chờ đèn gần như tối, khớp với chỗ model đếm thiếu. |
 | Quyền riêng tư? | Không lưu ảnh, không gán ID, không theo dõi phương tiện; biển số và mặt người không đọc được ở độ phân giải này. Có test chặn việc service ghi ảnh ra đĩa. |
+
+## 13. Pipeline ML và quản lý model bằng MLflow
+
+Mọi lần train hoặc nhập model đi qua cùng một pipeline, được ghi vào MLflow, và chỉ được dùng thật khi qua cổng kiểm định. Chi tiết và lịch sử đầy đủ ở [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md).
+
+```bash
+docker compose -f docker-compose.mlflow.yml up -d     # MLflow UI: http://localhost:5000
+export MLFLOW_TRACKING_URI=http://localhost:5000
+python -m pipeline.data_checks                        # chỉ kiểm tra dữ liệu (CI cũng chạy bước này)
+python -m pipeline.run --register --promote           # train theo params.yaml, đánh giá, đăng ký, thăng cấp nếu qua cổng
+python -m pipeline.run --set train.seed=2 --register  # đổi tham số không cần sửa file
+python -m pipeline.report                             # cập nhật bảng trong docs/EXPERIMENTS.md
+```
+
+| Bước | Nội dung |
+|---|---|
+| Kiểm tra dữ liệu | Ảnh và nhãn khớp nhau, định dạng YOLO, lớp hợp lệ, box nằm trong ảnh, không trùng ảnh giữa train/val, đếm tay hợp lệ; cảnh báo lớp quá ít mẫu. Dấu vân tay dữ liệu được ghi vào run. |
+| Train | Ultralytics với tham số trong `params.yaml`; `--weights` để nhập một checkpoint có sẵn thay vì train. |
+| Đánh giá | Sai lệch đếm, MAE và r so với 9 khung đếm tay; recall theo lớp và theo phía đường; độ bền khi tối, mờ, nhiễu. |
+| INT8 | Export OpenVINO INT8 và đo lại trên cùng 9 khung. |
+| Đóng gói | Model pyfunc `VehicleCounter` (ảnh JPEG vào, số xe theo lớp ra) kèm code inference và ngưỡng. |
+| Cổng kiểm định | Ngưỡng trong `params.yaml`: sai lệch ≤ 15 %, r xe máy ≥ 0,85, recall xe máy phía xa ≥ 75 %, INT8 lệch ≤ 5 điểm, MAE không tệ hơn champion quá 1 xe/khung. |
+| Registry | Mỗi run thành một version của `caurong-vehicle-counter`; version qua cổng nhận alias `@champion`. |
+
+Kết quả hiện tại: 6 version, chỉ v4 (`retrain-60ep`, model đang dùng) qua cổng. Train lại cùng cấu hình với seed 1 và seed 2 đều bị chặn (r xe máy 0,78 và 0,84; MAE 15,6 và 13,1 so với 10,7): với 24 ảnh train, dao động do ngẫu nhiên lớn, nên cổng kiểm định giữ cho model đang chạy không bị thay bằng một bản tệ hơn. Bước cải thiện có giá trị nhất là thêm dữ liệu gán nhãn.
+
+![Registry MLflow](docs/images/mlflow_registry.png)
