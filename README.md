@@ -98,6 +98,7 @@ caurong-detector/
 ├── docker-compose.mlflow.yml     # MLflow tracking server + registry (cổng 5000)
 ├── docs/PROBLEM_DEFINITION.md    # Bài toán, người dùng, mục tiêu 3 tầng, yêu cầu, ràng buộc
 ├── docs/SYSTEM_DESIGN.md         # Kiến trúc tổng thể, triển khai, 12 quyết định thiết kế và đánh đổi
+├── docs/DEMO_SCRIPT.md          # Kịch bản live demo, phương án dự phòng, câu hỏi có thể gặp
 ├── docs/EXPERIMENTS.md           # Lịch sử model, sinh từ MLflow bằng python -m pipeline.report
 ├── requirements.txt
 └── pyproject.toml                # Cấu hình ruff (PEP8, docstring)
