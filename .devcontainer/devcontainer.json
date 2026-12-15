@@ -15,7 +15,7 @@
     "5000": { "label": "MLflow" },
     "9090": { "label": "Prometheus" }
   },
-  "postStartCommand": "bash demo/start.sh 2>&1 | tee /tmp/demo-start.log",
+  "postStartCommand": "(git pull --ff-only || true) && bash demo/start.sh 2>&1 | tee /tmp/demo-start.log",
   "customizations": {
     "codespaces": { "openFiles": ["docs/DEMO_SCRIPT.md"] }
   }

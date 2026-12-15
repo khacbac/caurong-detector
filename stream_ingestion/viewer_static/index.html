@@ -21,6 +21,8 @@
   .chips { display: flex; gap: 10px; margin-left: auto; flex-wrap: wrap; }
   .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; color: var(--muted); }
   .chip b { color: var(--text); }
+  .chip.link { color: var(--orange); text-decoration: none; font-weight: 600; }
+  .chip.link:hover { border-color: var(--orange); }
   #alert { display: none; margin: 16px 28px 0; padding: 12px 18px; border-radius: 10px; background: #5A1F1F; border: 1px solid var(--red); color: #FFE3DF; font-weight: 600; }
   main { padding: 16px 28px 28px; display: grid; grid-template-columns: 3fr 2fr; gap: 20px; }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
@@ -60,6 +62,7 @@
     <span class="chip">Xe trong vùng đếm, 8 camera: <b id="chip-total">–</b></span>
     <span class="chip">Model: <b>YOLO26s · OpenVINO INT8</b></span>
     <span class="chip">Cập nhật: <b id="chip-time">–</b></span>
+    <a class="chip link" id="grafana-link" href="http://localhost:3000/" target="_blank" rel="noopener">Mở Grafana ↗</a>
   </div>
 </header>
 <div id="alert"></div>
@@ -167,6 +170,12 @@ async function refresh() {
   }
 }
 
+// Grafana runs on port 3000 next to this page: in a Codespace the port is part of the host name.
+(function grafanaLink() {
+  const { protocol, hostname } = window.location;
+  const forwarded = hostname.match(/^(.*)-8080\.(.*)$/);
+  $("grafana-link").href = forwarded ? `${protocol}//${forwarded[1]}-3000.${forwarded[2]}/` : `${protocol}//${hostname}:3000/`;
+})();
 $("analysed").onload = () => { $("analysed-ph").style.display = "none"; };
 select(selected);
 setInterval(refresh, 2000);

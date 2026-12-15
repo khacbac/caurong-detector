@@ -15,6 +15,20 @@
   "version": 1,
   "editable": true,
   "graphTooltip": 1,
+  "links": [
+    {
+      "title": "Xem camera trực tiếp",
+      "type": "link",
+      "icon": "external link",
+      "tooltip": "Video từng camera và khung hình model vừa phân tích",
+      "url": "http://localhost:8080/",
+      "targetBlank": true,
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "tags": []
+    }
+  ],
   "panels": [
     {
       "id": 1,

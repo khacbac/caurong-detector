@@ -139,3 +139,19 @@ def test_compose_wires_viewer_and_live_video():
     assert stack["cameras"]["environment"]["VIDEO"] == "/media/caurong_live.mp4"
     assert (root / "simulator" / "media" / "caurong_live.mp4").exists()
     assert stack["ingestion"]["depends_on"]["cameras"]["condition"] == "service_healthy"
+
+
+def test_grafana_links_to_viewer_and_codespaces_rewrite():
+    """The dashboard links to the viewer; demo/start.sh rewrites that link for Codespaces."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    dashboard = json.loads((root / "monitoring" / "grafana" / "dashboards" / "caurong.json").read_text())
+    link = next(item for item in dashboard["links"] if item["title"] == "Xem camera trực tiếp")
+    assert link["url"] == "http://localhost:8080/" and link["targetBlank"]
+    start = (root / "demo" / "start.sh").read_text()
+    assert "s#http://localhost:8080/#" in start and "GRAFANA_DASHBOARDS_DIR" in start
+    compose = (root / "docker-compose.accelerated.yml").read_text()
+    assert "${GRAFANA_DASHBOARDS_DIR:-./monitoring/grafana/dashboards}" in compose
+    page = (root / "stream_ingestion" / "viewer_static" / "index.html").read_text()
+    assert 'id="grafana-link"' in page and "-3000." in page
