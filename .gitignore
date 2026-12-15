@@ -8,3 +8,6 @@ runs/benchmark/parts/
 .sandbox-ca.crt
 # training checkpoints: the promoted copy lives in models/best.pt
 runs/train/*/weights/
+.coverage
+coverage.xml
+test-results.xml
