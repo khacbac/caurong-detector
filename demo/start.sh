@@ -22,7 +22,9 @@ docker compose -f docker-compose.mlflow.yml up -d
 # In a Codespace the services are reached at https://<codespace>-<port>.<domain>, not localhost: give Grafana
 # a copy of the dashboard whose "Xem camera trực tiếp" link points at the viewer's forwarded address.
 if [ -n "${CODESPACE_NAME:-}" ] && [ -n "${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}" ]; then
-  GRAFANA_DASHBOARDS_DIR=/tmp/caurong-dashboards
+  # Inside the repo (git-ignored), not /tmp: /tmp is wiped when a Codespace restarts, and Docker brings
+  # Grafana back before this script runs again.
+  GRAFANA_DASHBOARDS_DIR="$PWD/.demo-runtime/grafana-dashboards"
   mkdir -p "$GRAFANA_DASHBOARDS_DIR"
   viewer="https://${CODESPACE_NAME}-8080.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}/"
   sed "s#http://localhost:8080/#${viewer}#" monitoring/grafana/dashboards/caurong.json \
