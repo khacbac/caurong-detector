@@ -14,6 +14,7 @@ Dùng cho buổi thuyết trình Final (buổi 10). Demo khoảng 6 phút, kể 
 ### Ngày thuyết trình
 
 - 10 phút trước giờ: mở lại codespace (repo → Code → Codespaces → chọn codespace cũ). Lần này không phải build, hệ thống lên trong khoảng 2 phút.
+- Chuyển qua lại giữa hai trang: trên Grafana bấm nút **Xem camera trực tiếp** (góc trên, cạnh chọn thời gian); trên trang xem trực tiếp bấm **Mở Grafana ↗**.
 - Mở sẵn 4 tab trình duyệt: trang xem trực tiếp, Grafana, MLflow (Models → `caurong-vehicle-counter`), trang Actions của repo.
 - Trên codespace 2 nhân, một lô 8 khung mất khoảng 4–8 giây (máy riêng của nhóm khoảng 1,5 giây) vì giải mã 8 luồng video và chạy model dùng chung 2 nhân; vẫn dưới chu kỳ 15 giây, không bỏ khung. Nếu cần nhanh hơn, chọn máy 4 nhân khi tạo codespace (tốn giờ miễn phí gấp đôi).
 - Codespace tự dừng sau 30 phút không có thao tác trong cửa sổ codespace; giữ cửa sổ đó mở và thao tác nhẹ trước khi demo.
