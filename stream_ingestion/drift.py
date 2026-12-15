@@ -7,7 +7,15 @@ each sampled frame catch most of these changes:
 
 * ``brightness``: mean grey level (night, over-exposure);
 * ``contrast``: standard deviation of grey levels (fog, rain, glare);
-* ``sharpness``: variance of the Laplacian (blur, a dirty lens, lost focus).
+* ``sharpness``: variance of the Laplacian over the counting area (blur, a dirty
+  lens, lost focus);
+* ``noise``: estimated sensor noise over the counting area (low light, a failing
+  camera), with Immerkaer's fast method.
+
+Brightness and contrast are measured on a small copy of the frame. Sharpness and
+noise are measured on the counting area at the resolution the model sees: in a
+shrunk copy, blur and noise are averaged away and the counts can collapse while
+the features hardly move (``responsible_ai/robustness.py`` found this).
 
 Each feature is compared with a reference built from the frames the model was
 evaluated on (``scripts/build_drift_reference.py``) as a z-score: how many
@@ -23,27 +31,45 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-FEATURES = ("brightness", "contrast", "sharpness")
-#: Frames are shrunk to this size first, so the features do not depend on the stream's resolution.
+FEATURES = ("brightness", "contrast", "sharpness", "noise")
+#: Brightness and contrast are measured on a copy of this size.
 FEATURE_SIZE = (320, 180)
-#: Lower bounds for the reference spread, so a reference from a few similar frames is not oversensitive.
-MIN_STD = {"brightness": 4.0, "contrast": 3.0, "sharpness_ratio": 0.15}
+#: The frame size and the area the model analyses (the 2x2 tiles around the counting zone).
+REF_SIZE = (1290, 725)
+DETAIL_AREA = (250, 85, 730, 585)  # x1, y1, x2, y2 on the reference frame
+#: Blur and noise change these two by a factor, so they are compared on a log scale.
+LOG_FEATURES = ("sharpness", "noise")
+#: Lower bounds for the reference spread (in log units for LOG_FEATURES), so a reference
+#: from a few similar frames is not oversensitive.
+MIN_STD = {"brightness": 4.0, "contrast": 3.0, "sharpness": 0.15, "noise": 0.15}
+_NOISE_KERNEL = np.array([[1, -2, 1], [-2, 4, -2], [1, -2, 1]], dtype=np.float32)
+
+
+def estimate_noise(grey: np.ndarray) -> float:
+    """Estimate the standard deviation of the sensor noise in grey levels (J. Immerkaer, 1996)."""
+    height, width = grey.shape
+    residual = cv2.filter2D(grey.astype(np.float32), -1, _NOISE_KERNEL)[1:-1, 1:-1]
+    return float(np.sqrt(np.pi / 2) * np.abs(residual).sum() / (6 * (width - 2) * (height - 2)))
 
 
 def image_features(frame: np.ndarray) -> dict[str, float]:
-    """Brightness, contrast and sharpness of a BGR frame."""
-    small = cv2.resize(frame, FEATURE_SIZE, interpolation=cv2.INTER_AREA)
-    grey = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
+    """Brightness, contrast, sharpness and noise of a BGR frame of any size."""
+    small = cv2.cvtColor(cv2.resize(frame, FEATURE_SIZE, interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
+    if frame.shape[1::-1] != REF_SIZE:
+        frame = cv2.resize(frame, REF_SIZE, interpolation=cv2.INTER_AREA)
+    x1, y1, x2, y2 = DETAIL_AREA
+    detail = cv2.cvtColor(frame[y1:y2, x1:x2], cv2.COLOR_BGR2GRAY)
     return {
-        "brightness": float(grey.mean()),
-        "contrast": float(grey.std()),
-        "sharpness": float(cv2.Laplacian(grey, cv2.CV_64F).var()),
+        "brightness": float(small.mean()),
+        "contrast": float(small.std()),
+        "sharpness": float(cv2.Laplacian(detail, cv2.CV_64F).var()),
+        "noise": estimate_noise(detail),
     }
 
 
 @dataclass
 class DriftReference:
-    """Mean and spread of each feature over the reference frames."""
+    """Mean and spread of each feature over the reference frames (log scale for LOG_FEATURES)."""
 
     mean: dict[str, float]
     std: dict[str, float]
@@ -55,8 +81,9 @@ class DriftReference:
         """Summarise the features of the reference frames."""
         if not rows:
             raise ValueError("a drift reference needs at least one frame")
-        mean = {f: float(np.mean([r[f] for r in rows])) for f in FEATURES}
-        std = {f: float(np.std([r[f] for r in rows])) for f in FEATURES}
+        values = {f: np.array([_scale(f, r[f]) for r in rows]) for f in FEATURES}
+        mean = {f: float(v.mean()) for f, v in values.items()}
+        std = {f: float(v.std()) for f, v in values.items()}
         return cls(mean=mean, std=std, frames=len(rows), source=source)
 
     @classmethod
@@ -74,12 +101,13 @@ class DriftReference:
 
     def spread(self, feature: str) -> float:
         """Return the reference standard deviation, never below the floor for that feature."""
-        if feature == "sharpness":
-            floor = MIN_STD["sharpness_ratio"] * self.mean[feature]
-        else:
-            floor = MIN_STD[feature]
-        return max(self.std[feature], floor)
+        return max(self.std[feature], MIN_STD[feature])
 
     def zscores(self, features: dict[str, float]) -> dict[str, float]:
         """Distance of each feature from the reference mean, in reference standard deviations."""
-        return {f: (features[f] - self.mean[f]) / self.spread(f) for f in FEATURES}
+        return {f: (_scale(f, features[f]) - self.mean[f]) / self.spread(f) for f in FEATURES}
+
+
+def _scale(feature: str, value: float) -> float:
+    """Return the value the reference statistics are kept in: natural log for LOG_FEATURES."""
+    return float(np.log(max(value, 1e-6))) if feature in LOG_FEATURES else value

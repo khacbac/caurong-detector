@@ -11,6 +11,7 @@ from pathlib import Path
 
 import cv2
 import grpc
+import numpy as np
 import pytest
 import yaml
 from prometheus_client import REGISTRY
@@ -44,36 +45,54 @@ def _free_port() -> int:
 
 
 def test_features_follow_the_picture():
-    """A darker frame has lower brightness; a blurred frame has lower sharpness."""
+    """Darkening lowers brightness, blurring lowers sharpness, sensor noise raises noise."""
     frame = cv2.imread(str(FRAME_PATH))
     base = image_features(frame)
     darker = image_features(cv2.convertScaleAbs(frame, alpha=1.0, beta=-80))
     blurred = image_features(cv2.GaussianBlur(frame, (15, 15), 0))
+    noisy = image_features(
+        np.clip(
+            frame.astype(np.int16) + 20 * np.random.default_rng(1).standard_normal(frame.shape), 0, 255
+        ).astype(np.uint8)
+    )
     assert set(base) == set(FEATURES)
     assert darker["brightness"] < base["brightness"] - 50
     assert blurred["sharpness"] < base["sharpness"] / 3
+    assert noisy["noise"] > 3 * base["noise"]
 
 
-def test_reference_flags_a_dark_frame_but_not_a_normal_one():
-    """A real daytime frame stays within 3 SD of the reference; the same frame at dusk does not."""
+def test_reference_flags_dark_blurred_and_noisy_frames_but_not_a_normal_one():
+    """A real daytime frame stays within 3 SD of the reference; dusk, blur and noise do not.
+
+    Blur and sensor noise cut the motorbike count by over 40% in the robustness study, so the
+    monitor must see them too, not only changes of light.
+    """
     reference = DriftReference.load(MONITORING / "drift_reference.json")
     frame = cv2.imread(str(FRAME_PATH))
     normal = reference.zscores(image_features(frame))
     dark = reference.zscores(image_features(cv2.convertScaleAbs(frame, alpha=1.0, beta=-90)))
+    blurred = reference.zscores(image_features(cv2.GaussianBlur(frame, (5, 5), 0)))
+    noisy_pixels = frame.astype(np.float32) + np.random.default_rng(0).normal(0, 10, frame.shape)
+    noisy = reference.zscores(image_features(np.clip(noisy_pixels, 0, 255).astype(np.uint8)))
     assert all(abs(z) < 3 for z in normal.values())
     assert dark["brightness"] < -3
+    assert blurred["sharpness"] < -3
+    assert noisy["noise"] > 3
 
 
 def test_reference_round_trip_and_spread_floor(tmp_path):
     """A saved reference loads back unchanged, and a zero spread is raised to the floor."""
-    rows = [{"brightness": 100.0, "contrast": 50.0, "sharpness": 1000.0}] * 3
+    rows = [{"brightness": 100.0, "contrast": 50.0, "sharpness": 1000.0, "noise": 1.0}] * 3
     reference = DriftReference.from_features(rows, source="test")
     path = tmp_path / "ref.json"
     reference.save(path)
     loaded = DriftReference.load(path)
     assert loaded.mean == reference.mean and loaded.frames == 3
     assert loaded.spread("brightness") == 4.0
-    assert loaded.spread("sharpness") == pytest.approx(150.0)
+    # Sharpness and noise are kept on a log scale: halving the sharpness is log(2) / 0.15 SD away.
+    assert loaded.mean["sharpness"] == pytest.approx(np.log(1000.0))
+    halved = dict(rows[0], sharpness=500.0)
+    assert loaded.zscores(halved)["sharpness"] == pytest.approx(-np.log(2) / 0.15)
     with pytest.raises(ValueError):
         DriftReference.from_features([])
 

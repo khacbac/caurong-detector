@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/khacbac/caurong-detector/actions/workflows/ci.yml/badge.svg)](https://github.com/khacbac/caurong-detector/actions/workflows/ci.yml)
 
-**Môn:** DDM501.22 – AI trong sản xuất: DevOps, DataOps, MLOps · **Lab 1:** Custom Computer Vision Object Detection with YOLO26 · **Lab 2:** Production Inference Acceleration and Batch Processing (mục 9) · **Chạy lại video 2 giờ:** mục 10 · **Monitoring:** mục 11
+**Môn:** DDM501.22 – AI trong sản xuất: DevOps, DataOps, MLOps · **Lab 1:** Custom Computer Vision Object Detection with YOLO26 · **Lab 2:** Production Inference Acceleration and Batch Processing (mục 9) · **Chạy lại video 2 giờ:** mục 10 · **Monitoring:** mục 11 · **Responsible AI:** mục 12, [MODEL_CARD.md](MODEL_CARD.md)
 **Nhóm ABNQ:** Hồ Khắc Bắc · Đặng Thành Nhân · Lê Trọng Quang · Nguyễn Việt Anh
 
 Hệ thống phát hiện và đếm **ô tô, xe máy, xe buýt, xe tải** trong vùng nút giao của camera giao thông Tây Cầu Rồng (Đà Nẵng). Model hiện tại đếm tốt ô tô và xe máy, nhưng gộp xe buýt và xe tải vào ô tô (xem mục 10). Kiến trúc tách thành hai microservice như đề Lab 1:
@@ -72,6 +72,7 @@ caurong-detector/
 ├── scripts/count_video_frames.py # Đếm xe trên các khung cắt từ video ghi sẵn (mục 10)
 ├── tests/test_grpc.py            # Test tích hợp Lab 1 (pytest-grpc)
 ├── tests/test_benchmark.py       # Test Lab 2: engine, DetectBatch, tải, gom batch
+├── tests/test_responsible_ai.py  # Test ghép box, nhóm, điều kiện ảnh, EigenCAM, quyền riêng tư
 ├── tests/test_monitoring.py      # Test metrics, drift, và cấu hình Prometheus/Grafana khớp với code
 ├── tests/test_units.py           # Unit test: health check, lỗi model, cấu hình, camera và server không phản hồi
 ├── .github/workflows/ci.yml      # CI: lint → test + coverage → build Docker
@@ -87,6 +88,10 @@ caurong-detector/
 ├── stream_ingestion/metrics.py   # Metrics của ingestion: số xe theo camera, khung bỏ/lỗi, hàng đợi, drift
 ├── stream_ingestion/drift.py     # Độ sáng, độ tương phản, độ nét của khung và z-score so với tham chiếu
 ├── scripts/build_drift_reference.py  # Tạo monitoring/drift_reference.json từ 44 khung tham chiếu
+├── responsible_ai/               # Đánh giá công bằng, độ bền theo điều kiện ảnh, EigenCAM
+├── scripts/responsible_ai_report.py  # Chạy toàn bộ đánh giá, ghi docs/rai/*.json và hình
+├── docs/RESPONSIBLE_AI.md        # Báo cáo Responsible AI
+├── MODEL_CARD.md                 # Model card: mục đích, dữ liệu, kết quả, giới hạn
 ├── requirements.txt
 └── pyproject.toml                # Cấu hình ruff (PEP8, docstring)
 ```
@@ -223,7 +228,7 @@ Ngưỡng 0,45 cho ô tô được chọn trên chính 9 khung hình này, nên 
 ## 7. Test
 
 ```bash
-pytest                       # 52 test: 16 Lab 1, 13 Lab 2, 13 unit (test_units.py), 10 monitoring (test_monitoring.py)
+pytest                       # 64 test: 16 Lab 1, 13 Lab 2, 13 unit, 10 monitoring, 12 Responsible AI
 pytest --cov                 # kèm coverage của inference_service và stream_ingestion (ngưỡng 80%, hiện 90%)
 pytest tests/test_grpc.py --grpc-fake-server   # Lab 1 qua server giả lập trong tiến trình (1 test cần cổng thật bị bỏ qua)
 ruff check . && ruff format --check .
@@ -431,7 +436,7 @@ Hai service tự xuất metrics, Prometheus lấy mỗi 5 giây qua mạng nội
 
 Model chỉ được kiểm chứng trên khung hình ban ngày của một buổi chiều. Khi hình ảnh đổi khác (trời tối, mưa, chói, ống kính bẩn hoặc lệch góc), số đếm sai trước khi có ai nhận ra. Hệ thống theo dõi hai loại drift:
 
-- **Drift dữ liệu (hình ảnh):** với mỗi khung được lấy mẫu, ingestion tính độ sáng, độ tương phản và độ nét (phương sai Laplacian), rồi so với 44 khung tham chiếu (`monitoring/drift_reference.json`: 9 khung đếm tay và 35 khung của video giả lập). Kết quả là z-score, tức số độ lệch chuẩn so với tham chiếu. Trung bình 2 phút vượt ±3 trong 1 phút thì bật cảnh báo `ImageDrift`.
+- **Drift dữ liệu (hình ảnh):** với mỗi khung được lấy mẫu, ingestion tính độ sáng, độ tương phản, độ nét (phương sai Laplacian) và mức nhiễu (phương pháp Immerkær), rồi so với 44 khung tham chiếu (`monitoring/drift_reference.json`: 9 khung đếm tay và 35 khung của video giả lập). Kết quả là z-score, tức số độ lệch chuẩn so với tham chiếu. Độ nét và mức nhiễu được đo trên vùng đếm ở đúng độ phân giải model nhìn thấy, và so theo thang log. Trung bình 2 phút vượt ±3 trong 1 phút thì bật cảnh báo `ImageDrift`. Phần đánh giá độ bền (mục 12) cho thấy mọi điều kiện ảnh làm số xe máy sai hơn 10% đều vượt ngưỡng này.
 - **Drift model:** server ghi độ tin cậy của mọi xe được đếm. Trên khung tham chiếu, độ tin cậy trung bình là 0,81 với ô tô và 0,56 với xe máy. Giảm hơn 0,10 trong 10 phút thì bật cảnh báo `ConfidenceDrop`.
 
 Khi model được train lại với điều kiện mới (ví dụ ban đêm), chạy lại `python scripts/build_drift_reference.py` để các điều kiện đó không còn bị coi là drift.
@@ -466,3 +471,18 @@ Khi chạy thử với nhịp 5 giây trên máy 2 nhân (8 luồng camera, Prom
 - **Cấu hình:** mọi metric mà cảnh báo và dashboard dùng đều thật sự được code xuất ra, nên đổi tên metric mà quên sửa dashboard sẽ làm test lỗi.
 
 **Lưu ý:** video giả lập `simulator/media/sample_caurong.mp4` đã được dựng lại ngày 15/12. Bản cũ ghép 35 khung có kích thước khác nhau, nên khoảng 80 giây cuối chỉ lặp lại một khung, và phần lớn camera giả lập cho cùng một kết quả. Bản mới đủ 35 khung khác nhau, mỗi khung 4 giây.
+
+## 12. Responsible AI
+
+Báo cáo đầy đủ ở [docs/RESPONSIBLE_AI.md](docs/RESPONSIBLE_AI.md), tóm tắt model ở [MODEL_CARD.md](MODEL_CARD.md). Tạo lại mọi con số và hình bằng:
+
+```bash
+python scripts/responsible_ai_report.py
+```
+
+| Câu hỏi | Kết quả chính |
+|---|---|
+| Có đếm đều tay với mọi nhóm không? | Không hoàn toàn. Xe máy phía xa camera được tìm thấy 79%, phía gần 92%. Ô tô dài dưới 10 px chỉ được tìm thấy 31%. Xe tải và xe buýt bị gộp vào ô tô. Khung thưa đếm dư xe máy 29%, khung đông đếm thiếu 18%, nên chênh lệch giờ cao điểm bị thu hẹp. |
+| Có chịu được khi điều kiện ảnh đổi không? | Ánh sáng và sương mù ảnh hưởng vừa phải. Mờ 5 px hoặc nhiễu nhẹ làm mất 40–50% xe máy. Đánh giá này đã phát hiện bộ giám sát drift ban đầu không báo được mờ và nhiễu; đã sửa, và giờ mọi điều kiện làm sai hơn 10% đều bật `ImageDrift`. |
+| Model nhìn vào đâu? | EigenCAM lớp P3: xe riêng lẻ sáng rõ, còn cụm xe máy dày đặc chờ đèn gần như tối, khớp với chỗ model đếm thiếu. |
+| Quyền riêng tư? | Không lưu ảnh, không gán ID, không theo dõi phương tiện; biển số và mặt người không đọc được ở độ phân giải này. Có test chặn việc service ghi ảnh ra đĩa. |

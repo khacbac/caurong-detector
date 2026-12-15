@@ -23,7 +23,7 @@ import cv2
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from stream_ingestion.drift import DriftReference, image_features  # noqa: E402
+from stream_ingestion.drift import LOG_FEATURES, DriftReference, image_features  # noqa: E402
 
 
 def video_frames(path: Path, step_s: float) -> list:
@@ -65,7 +65,8 @@ def main() -> None:
     reference.save(args.out)
     print(f"{reference.frames} frames -> {args.out}")
     for name in reference.mean:
-        print(f"  {name:<10} mean {reference.mean[name]:8.1f}  std {reference.std[name]:6.1f}")
+        scale = " (log)" if name in LOG_FEATURES else ""
+        print(f"  {name:<10} mean {reference.mean[name]:8.2f}  std {reference.std[name]:6.2f}{scale}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,65 @@
+[
+  {
+    "frame": "01_0003",
+    "hand_car": 14,
+    "hand_motorbike": 11,
+    "model_car": 15,
+    "model_motorbike": 11
+  },
+  {
+    "frame": "02_0009",
+    "hand_car": 17,
+    "hand_motorbike": 38,
+    "model_car": 19,
+    "model_motorbike": 50
+  },
+  {
+    "frame": "03_0015",
+    "hand_car": 12,
+    "hand_motorbike": 24,
+    "model_car": 13,
+    "model_motorbike": 34
+  },
+  {
+    "frame": "04_0021",
+    "hand_car": 21,
+    "hand_motorbike": 55,
+    "model_car": 24,
+    "model_motorbike": 63
+  },
+  {
+    "frame": "05_0027",
+    "hand_car": 23,
+    "hand_motorbike": 60,
+    "model_car": 22,
+    "model_motorbike": 40
+  },
+  {
+    "frame": "06_0033",
+    "hand_car": 29,
+    "hand_motorbike": 30,
+    "model_car": 33,
+    "model_motorbike": 38
+  },
+  {
+    "frame": "07_0039",
+    "hand_car": 40,
+    "hand_motorbike": 42,
+    "model_car": 39,
+    "model_motorbike": 32
+  },
+  {
+    "frame": "17_0139",
+    "hand_car": 41,
+    "hand_motorbike": 110,
+    "model_car": 45,
+    "model_motorbike": 92
+  },
+  {
+    "frame": "19_0151",
+    "hand_car": 26,
+    "hand_motorbike": 57,
+    "model_car": 31,
+    "model_motorbike": 40
+  }
+]

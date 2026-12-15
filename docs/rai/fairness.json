@@ -1,0 +1,131 @@
+{
+  "tiles": 30,
+  "by_class": {
+    "car": {
+      "labels": 266,
+      "found": 227,
+      "wrong_class": 9
+    },
+    "motorbike": {
+      "labels": 429,
+      "found": 365,
+      "wrong_class": 1
+    },
+    "truck": {
+      "labels": 9,
+      "found": 0,
+      "wrong_class": 3
+    }
+  },
+  "by_size": {
+    "car|10-14 px": {
+      "labels": 19,
+      "found": 11,
+      "wrong_class": 3
+    },
+    "car|14-20 px": {
+      "labels": 65,
+      "found": 61,
+      "wrong_class": 0
+    },
+    "car|< 10 px": {
+      "labels": 16,
+      "found": 5,
+      "wrong_class": 6
+    },
+    "car|>= 20 px": {
+      "labels": 166,
+      "found": 150,
+      "wrong_class": 0
+    },
+    "motorbike|10-14 px": {
+      "labels": 203,
+      "found": 166,
+      "wrong_class": 1
+    },
+    "motorbike|14-20 px": {
+      "labels": 148,
+      "found": 133,
+      "wrong_class": 0
+    },
+    "motorbike|< 10 px": {
+      "labels": 50,
+      "found": 41,
+      "wrong_class": 0
+    },
+    "motorbike|>= 20 px": {
+      "labels": 28,
+      "found": 25,
+      "wrong_class": 0
+    },
+    "truck|14-20 px": {
+      "labels": 1,
+      "found": 0,
+      "wrong_class": 0
+    },
+    "truck|>= 20 px": {
+      "labels": 8,
+      "found": 0,
+      "wrong_class": 3
+    }
+  },
+  "by_side": {
+    "car|far side": {
+      "labels": 180,
+      "found": 153,
+      "wrong_class": 9
+    },
+    "car|near side": {
+      "labels": 86,
+      "found": 74,
+      "wrong_class": 0
+    },
+    "motorbike|far side": {
+      "labels": 233,
+      "found": 184,
+      "wrong_class": 1
+    },
+    "motorbike|near side": {
+      "labels": 196,
+      "found": 181,
+      "wrong_class": 0
+    },
+    "truck|far side": {
+      "labels": 8,
+      "found": 0,
+      "wrong_class": 2
+    },
+    "truck|near side": {
+      "labels": 1,
+      "found": 0,
+      "wrong_class": 1
+    }
+  },
+  "precision": {
+    "car": {
+      "correct": 227,
+      "predicted": 246
+    },
+    "motorbike": {
+      "correct": 365,
+      "predicted": 496
+    }
+  },
+  "confusions": [
+    {
+      "label": "car",
+      "predicted": "motorbike",
+      "count": 9
+    },
+    {
+      "label": "motorbike",
+      "predicted": "car",
+      "count": 1
+    },
+    {
+      "label": "truck",
+      "predicted": "car",
+      "count": 3
+    }
+  ]
+}

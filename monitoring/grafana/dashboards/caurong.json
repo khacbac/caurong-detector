@@ -813,7 +813,7 @@
       "id": 16,
       "type": "timeseries",
       "title": "Drift hình ảnh: |z| lớn nhất theo camera",
-      "description": "Khoảng cách của độ sáng, độ tương phản, độ nét so với 44 khung tham chiếu, tính bằng số độ lệch chuẩn. Trên 3 trong 1 phút là cảnh báo ImageDrift.",
+      "description": "Khoảng cách của độ sáng, độ tương phản, độ nét và mức nhiễu so với 44 khung tham chiếu, tính bằng số độ lệch chuẩn (độ nét và nhiễu theo thang log). Trên 3 trong 1 phút là cảnh báo ImageDrift.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

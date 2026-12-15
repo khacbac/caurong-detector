@@ -1,0 +1,119 @@
+[
+  {
+    "group": "original",
+    "name": "original",
+    "car": 241,
+    "motorbike": 400,
+    "car_error": 0.08071748878923768,
+    "motorbike_error": -0.06323185011709598,
+    "max_abs_z": 1.8311788493390364
+  },
+  {
+    "group": "darker",
+    "name": "darker -30",
+    "car": 240,
+    "motorbike": 405,
+    "car_error": 0.07623318385650224,
+    "motorbike_error": -0.051522248243559665,
+    "max_abs_z": 4.842717170465164
+  },
+  {
+    "group": "darker",
+    "name": "darker -60",
+    "car": 238,
+    "motorbike": 384,
+    "car_error": 0.06726457399103136,
+    "motorbike_error": -0.10070257611241218,
+    "max_abs_z": 9.060270553110099
+  },
+  {
+    "group": "darker",
+    "name": "darker -90",
+    "car": 209,
+    "motorbike": 310,
+    "car_error": -0.06278026905829592,
+    "motorbike_error": -0.2740046838407494,
+    "max_abs_z": 11.808969577634095
+  },
+  {
+    "group": "brighter",
+    "name": "brighter +30",
+    "car": 237,
+    "motorbike": 390,
+    "car_error": 0.06278026905829592,
+    "motorbike_error": -0.0866510538641686,
+    "max_abs_z": 4.78032004752115
+  },
+  {
+    "group": "brighter",
+    "name": "brighter +60",
+    "car": 232,
+    "motorbike": 347,
+    "car_error": 0.04035874439461873,
+    "motorbike_error": -0.18735362997658078,
+    "max_abs_z": 9.076736178964815
+  },
+  {
+    "group": "fog",
+    "name": "fog 30%",
+    "car": 233,
+    "motorbike": 363,
+    "car_error": 0.04484304932735417,
+    "motorbike_error": -0.1498829039812647,
+    "max_abs_z": 6.051116302281614
+  },
+  {
+    "group": "fog",
+    "name": "fog 50%",
+    "car": 224,
+    "motorbike": 331,
+    "car_error": 0.004484304932735439,
+    "motorbike_error": -0.22482435597189698,
+    "max_abs_z": 10.071262809552618
+  },
+  {
+    "group": "blur",
+    "name": "blur 5 px",
+    "car": 235,
+    "motorbike": 252,
+    "car_error": 0.053811659192825045,
+    "motorbike_error": -0.4098360655737705,
+    "max_abs_z": 4.333155441882683
+  },
+  {
+    "group": "blur",
+    "name": "blur 9 px",
+    "car": 175,
+    "motorbike": 100,
+    "car_error": -0.2152466367713004,
+    "motorbike_error": -0.765807962529274,
+    "max_abs_z": 7.803820171442526
+  },
+  {
+    "group": "noise",
+    "name": "noise sd 10",
+    "car": 224,
+    "motorbike": 229,
+    "car_error": 0.004484304932735439,
+    "motorbike_error": -0.46370023419203743,
+    "max_abs_z": 4.585580316169663
+  },
+  {
+    "group": "noise",
+    "name": "noise sd 25",
+    "car": 149,
+    "motorbike": 33,
+    "car_error": -0.3318385650224215,
+    "motorbike_error": -0.9227166276346604,
+    "max_abs_z": 7.242662402987248
+  },
+  {
+    "group": "dusk",
+    "name": "dusk (-60, noise 15)",
+    "car": 178,
+    "motorbike": 164,
+    "car_error": -0.2017937219730942,
+    "motorbike_error": -0.6159250585480094,
+    "max_abs_z": 9.047529814077386
+  }
+]
