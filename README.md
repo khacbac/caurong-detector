@@ -1,9 +1,9 @@
 # caurong-detector: đếm xe từ camera Tây Cầu Rồng bằng YOLO26 và gRPC
 
-**Môn:** DDM501.22 – AI trong sản xuất: DevOps, DataOps, MLOps · **Lab 1:** Custom Computer Vision Object Detection with YOLO26 · **Lab 2:** Production Inference Acceleration and Batch Processing (mục 9)
+**Môn:** DDM501.22 – AI trong sản xuất: DevOps, DataOps, MLOps · **Lab 1:** Custom Computer Vision Object Detection with YOLO26 · **Lab 2:** Production Inference Acceleration and Batch Processing (mục 9) · **Chạy lại video 2 giờ:** mục 10
 **Nhóm ABNQ:** Hồ Khắc Bắc · Đặng Thành Nhân · Lê Trọng Quang · Nguyễn Việt Anh
 
-Hệ thống phát hiện và đếm **ô tô, xe máy, xe buýt, xe tải** trong vùng nút giao của camera giao thông Tây Cầu Rồng (Đà Nẵng). Kiến trúc tách thành hai microservice như đề Lab 1:
+Hệ thống phát hiện và đếm **ô tô, xe máy, xe buýt, xe tải** trong vùng nút giao của camera giao thông Tây Cầu Rồng (Đà Nẵng). Model hiện tại đếm tốt ô tô và xe máy, nhưng gộp xe buýt và xe tải vào ô tô (xem mục 10). Kiến trúc tách thành hai microservice như đề Lab 1:
 
 - **StreamIngestion:** đọc luồng RTSP của camera, cứ mỗi N giây lấy một khung hình, giảm kích thước, nén JPEG rồi gửi qua gRPC. Kết quả được ghi vào CSV.
 - **ObjectDetectionInference:** server gRPC (cổng 50051) chạy model YOLO26s đã fine-tune, trả về các box, tên lớp, độ tin cậy và số xe trong vùng đếm.
@@ -62,10 +62,12 @@ caurong-detector/
 ├── runs/train/caurong_ft/        # Log train: results.csv, results.png, đường cong PR/F1, confusion matrix
 ├── runs/train/caurong_ft_val/    # Kiểm định cuối trên tập val
 ├── runs/benchmark/               # Lab 2: benchmark.csv, benchmark.md, fps_vs_batch.png
+├── runs/video_2h/                # Số đếm 481 khung của video 2 giờ, ảnh kiểm tra khung 17
 ├── simulator/media/sample_caurong.mp4   # Video 140 s ghép từ 35 khung hình thật của camera
 ├── simulator/publish_cameras.sh  # Lab 2: phát 8 luồng RTSP cam1..cam8 từ video
 ├── scripts/evaluate_counts.py    # So số đếm của model với đếm tay
 ├── scripts/benchmark.py          # Lab 2: latency/FPS theo batch size và runtime
+├── scripts/count_video_frames.py # Đếm xe trên các khung cắt từ video ghi sẵn (mục 10)
 ├── tests/test_grpc.py            # Test tích hợp Lab 1 (pytest-grpc)
 ├── tests/test_benchmark.py       # Test Lab 2: engine, DetectBatch, tải, gom batch
 ├── train_yolo26.py               # Script fine-tune
@@ -228,10 +230,11 @@ ruff check . && ruff format --check .
 
 | Môi trường | Một khung hình (4 ô) | Ghi chú |
 |---|---|---|
-| Docker, CPU 2 nhân Xeon 2,1 GHz | khoảng 1,0–1,2 s | Đo bằng `inference_ms` trong log; vòng gọi gRPC thêm khoảng 10–35 ms |
+| Docker, CPU 2 nhân Xeon 2,1 GHz, PyTorch | khoảng 1,0–1,2 s | Đo bằng `inference_ms` trong log; vòng gọi gRPC thêm khoảng 10–35 ms |
+| CPU 2 nhân, OpenVINO INT8 (Lab 2) | khoảng 0,17 s | Xem mục 9.5 |
 | Colab GPU T4 | 0,08 s cho model, 0,75 s tính cả đọc khung | Số đo của nhóm ngày 13/12/2026 |
 
-Với nhịp lấy mẫu 15 giây, cả CPU và GPU đều kịp xử lý theo thời gian thực.
+Với nhịp lấy mẫu 15 giây, mọi cấu hình đều kịp xử lý theo thời gian thực.
 
 ## 9. Lab 2: tăng tốc inference và xử lý theo batch
 
