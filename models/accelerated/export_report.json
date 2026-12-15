@@ -1,0 +1,31 @@
+{
+  "pytorch": {
+    "path": "models/best.pt",
+    "size_mb": 19.38
+  },
+  "onnx_fp32": {
+    "path": "models/accelerated/onnx_fp32/best.onnx",
+    "size_mb": 36.8,
+    "export_s": 7.4
+  },
+  "onnx_fp16": {
+    "path": "models/accelerated/onnx_fp16/best.onnx",
+    "size_mb": 18.74,
+    "export_s": 0.4
+  },
+  "openvino_fp32": {
+    "path": "models/accelerated/openvino_fp32/best_openvino_model",
+    "size_mb": 36.51,
+    "export_s": 3.3
+  },
+  "openvino_fp16": {
+    "path": "models/accelerated/openvino_fp16/best_openvino_model",
+    "size_mb": 18.58,
+    "export_s": 3.2
+  },
+  "openvino_int8": {
+    "path": "models/accelerated/openvino_int8/best_int8_openvino_model",
+    "size_mb": 9.93,
+    "export_s": 24.9
+  }
+}

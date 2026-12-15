@@ -1,0 +1,20 @@
+# Python 3.10+. For a CPU-only machine install PyTorch first:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+# then: pip install -r requirements.txt
+
+# Model training and inference
+ultralytics==8.4.229
+
+# gRPC microservices (grpcio-tools compiles protos/detector.proto)
+grpcio==1.86.0
+grpcio-tools==1.86.0
+protobuf==7.36.1
+
+# Stream ingestion
+opencv-python-headless>=4.10
+numpy>=1.26
+
+# Tests and code quality
+pytest>=8.0
+pytest-grpc==0.8.0
+ruff>=0.6

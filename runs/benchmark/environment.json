@@ -1,0 +1,10 @@
+{
+  "cpu": "x86_64",
+  "cpu_count": 2,
+  "python": "3.13.18",
+  "torch": "2.15.0+cu132",
+  "cuda": false,
+  "ultralytics": "8.4.229",
+  "onnxruntime": "1.29.0",
+  "openvino": "2026.5.1-23908-ab249a03430-releases/2026/5.1"
+}

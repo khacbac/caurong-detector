@@ -1,0 +1,12 @@
+.git
+.venv
+**/__pycache__
+.pytest_cache
+.ruff_cache
+runs/
+data/
+tests/
+output/
+scripts/
+models/yolo26s_visdrone.pt
+*.zip

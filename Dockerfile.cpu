@@ -1,0 +1,31 @@
+# syntax=docker/dockerfile:1
+# Accelerated CPU inference (Lab 2): OpenVINO + ONNX Runtime behind the batched gRPC server.
+#   docker build -f Dockerfile.cpu -t caurong/inference-cpu .
+# The server loads the fastest model found in models/accelerated/ (run export_accelerated.py first);
+# set ENGINE=openvino_fp16, onnx_fp32, pytorch ... to force one.
+FROM python:3.11-slim
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+# CPU-only PyTorch (pre/post-processing and the fallback engine), then the CPU runtimes.
+RUN pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu \
+    && pip install "ultralytics==8.4.229" "grpcio==1.86.0" "protobuf==7.36.1" \
+                   "openvino==2026.5.1" "onnxruntime==1.29.0"
+COPY protos/ protos/
+COPY inference_service/ inference_service/
+COPY models/best.pt models/best.pt
+COPY models/accelerated/ models/accelerated/
+ENV ENGINE=auto \
+    MAX_BATCH_FRAMES=8 \
+    CLASS_CONFIDENCE="car=0.45,motorbike=0.25,bus=0.25,truck=0.25" \
+    GRPC_PORT=50051 \
+    YOLO_OFFLINE=1
+EXPOSE 50051
+HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --retries=6 \
+    CMD ["python", "-m", "inference_service.healthcheck"]
+CMD ["python", "-m", "inference_service.server_accelerated"]

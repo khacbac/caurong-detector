@@ -1,0 +1,362 @@
+# caurong-detector: đếm xe từ camera Tây Cầu Rồng bằng YOLO26 và gRPC
+
+**Môn:** DDM501.22 – AI trong sản xuất: DevOps, DataOps, MLOps · **Lab 1:** Custom Computer Vision Object Detection with YOLO26 · **Lab 2:** Production Inference Acceleration and Batch Processing (mục 9)
+**Nhóm ABNQ:** Hồ Khắc Bắc · Đặng Thành Nhân · Lê Trọng Quang · Nguyễn Việt Anh
+
+Hệ thống phát hiện và đếm **ô tô, xe máy, xe buýt, xe tải** trong vùng nút giao của camera giao thông Tây Cầu Rồng (Đà Nẵng). Kiến trúc tách thành hai microservice như đề Lab 1:
+
+- **StreamIngestion:** đọc luồng RTSP của camera, cứ mỗi N giây lấy một khung hình, giảm kích thước, nén JPEG rồi gửi qua gRPC. Kết quả được ghi vào CSV.
+- **ObjectDetectionInference:** server gRPC (cổng 50051) chạy model YOLO26s đã fine-tune, trả về các box, tên lớp, độ tin cậy và số xe trong vùng đếm.
+
+Bối cảnh của nhóm là camera giao thông thay cho bãi đỗ xe trong đề mẫu. Model là YOLO26s thay cho YOLO26-Nano, vì xe máy ở camera này chỉ rộng 6–10 px và bản Nano khó bắt được.
+
+## 1. Kiến trúc
+
+```mermaid
+flowchart LR
+    subgraph backend["Docker network: backend (bridge, internal)"]
+        SIM["camera-sim<br/>ffmpeg phát lại video<br/>đúng tốc độ, lặp vô hạn"] -->|RTSP publish| MTX["rtsp-server<br/>MediaMTX :8554"]
+        MTX -->|RTSP / TCP| ING["ingestion<br/>stream_ingestion.ingest<br/>grab, lấy mẫu 15 s, resize 1290x725, JPEG q85"]
+        ING -->|"gRPC Detect(DetectRequest)<br/>bytes JPEG ~180 KB"| INF["inference :50051<br/>inference_service.server<br/>YOLO26s, 4 ô x2, NMS, ROI"]
+        INF -->|"DetectResponse<br/>boxes, class, conf, roi_counts"| ING
+    end
+    ING -->|append| CSV[("output/counts.csv")]
+```
+
+Sơ đồ dạng chữ, cho trình xem không hiển thị được Mermaid:
+
+```
+camera-sim --RTSP--> rtsp-server:8554 --RTSP/TCP--> ingestion --gRPC:50051--> inference
+                                                         |  <-- DetectResponse --|
+                                                         v
+                                                output/counts.csv
+```
+
+**Cách model nhìn một khung hình.** Ở camera trên cao, xe máy chỉ vài pixel, nên detector không chạy model trên cả khung hình. Nó resize khung về 1290×725, cắt vùng quanh nút giao thành 2×2 ô 240×250 px, phóng mỗi ô lên 2 lần và chạy cả 4 ô trong một batch. Sau đó detector đưa box về toạ độ khung gốc, gộp trùng giữa các ô bằng NMS và đánh dấu box có tâm nằm trong đa giác vùng đếm (ROI).
+
+## 2. Cấu trúc thư mục
+
+```
+caurong-detector/
+├── protos/
+│   ├── detector.proto            # Hợp đồng gRPC
+│   └── detector_pb2*.py, .pyi    # Code Python sinh từ proto (đã compile sẵn)
+├── inference_service/
+│   ├── detector.py               # Nạp YOLO26, chia ô, NMS, ánh xạ lớp, ROI
+│   ├── server.py                 # gRPC server cổng 50051
+│   ├── detector_accelerated.py   # Lab 2: tự chọn engine nhanh nhất, batch nhiều khung
+│   ├── server_accelerated.py     # Lab 2: gRPC server có DetectBatch
+│   └── healthcheck.py            # Dùng cho Docker HEALTHCHECK
+├── stream_ingestion/
+│   ├── ingest.py                 # Đọc RTSP, lấy mẫu, JPEG, gọi gRPC, tự kết nối lại
+│   └── ingest_batched.py         # Lab 2: 8 camera, hàng đợi chung, gom batch phía client
+├── data/
+│   ├── dataset.yaml              # Cấu hình train YOLO
+│   ├── train/{images,labels}/    # 24 ô ảnh
+│   ├── val/{images,labels}/      # 6 ô ảnh
+│   └── eval/                     # 9 khung hình đếm tay để đánh giá số đếm
+├── models/
+│   ├── best.pt                   # Model đã fine-tune (dùng khi chạy)
+│   ├── yolo26s_visdrone.pt       # Điểm khởi đầu: YOLO26s train trên VisDrone
+│   └── accelerated/              # Lab 2: ONNX FP32/FP16, OpenVINO FP32/FP16/INT8 + export_report.json
+├── runs/train/caurong_ft/        # Log train: results.csv, results.png, đường cong PR/F1, confusion matrix
+├── runs/train/caurong_ft_val/    # Kiểm định cuối trên tập val
+├── runs/benchmark/               # Lab 2: benchmark.csv, benchmark.md, fps_vs_batch.png
+├── simulator/media/sample_caurong.mp4   # Video 140 s ghép từ 35 khung hình thật của camera
+├── simulator/publish_cameras.sh  # Lab 2: phát 8 luồng RTSP cam1..cam8 từ video
+├── scripts/evaluate_counts.py    # So số đếm của model với đếm tay
+├── scripts/benchmark.py          # Lab 2: latency/FPS theo batch size và runtime
+├── tests/test_grpc.py            # Test tích hợp Lab 1 (pytest-grpc)
+├── tests/test_benchmark.py       # Test Lab 2: engine, DetectBatch, tải, gom batch
+├── train_yolo26.py               # Script fine-tune
+├── export_accelerated.py         # Lab 2: xuất ONNX / OpenVINO / TensorRT
+├── Dockerfile                    # Multi-target: inference, ingestion, camera-sim
+├── Dockerfile.cpu                # Lab 2: inference OpenVINO + ONNX Runtime
+├── Dockerfile.gpu                # Lab 2: inference TensorRT (chưa kiểm thử, không có GPU)
+├── docker-compose.yml            # Lab 1: 4 service trên một mạng bridge nội bộ
+├── docker-compose.accelerated.yml  # Lab 2: 8 camera + ingestion batch + inference CPU
+├── requirements.txt
+└── pyproject.toml                # Cấu hình ruff (PEP8, docstring)
+```
+
+## 3. Chạy nhanh bằng Docker Compose
+
+Yêu cầu: Docker 24+ và Docker Compose v2. Không cần GPU.
+
+```bash
+docker compose up --build              # lần đầu build mất vài phút (PyTorch CPU)
+# Một cửa sổ khác:
+tail -f output/counts.csv
+docker compose logs -f ingestion inference
+docker compose down
+```
+
+Mặc định cứ 15 giây phân tích một khung hình. Muốn xem kết quả nhanh hơn khi demo:
+
+```bash
+SAMPLE_INTERVAL_S=4 docker compose up
+```
+
+Kiểm tra khả năng tự kết nối lại: `docker compose stop camera-sim`, đợi vài giây rồi `docker compose start camera-sim`. Log của ingestion sẽ hiện `retrying in 1 s, 2 s, 4 s…`, sau đó `connected` và tiếp tục đếm.
+
+Mạng `backend` có `internal: true`, nên các container không ra được internet và không mở cổng nào ra máy chủ. Muốn gọi gRPC từ máy chủ, chạy server ngoài Docker như mục 4.
+
+## 4. Chạy không dùng Docker
+
+```bash
+python -m venv .venv && source .venv/bin/activate          # Python 3.10+
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt
+
+# (tuỳ chọn) compile lại proto sau khi sửa detector.proto
+python -m grpc_tools.protoc -I. --python_out=. --pyi_out=. --grpc_python_out=. protos/detector.proto
+
+# Terminal 1: inference
+python -m inference_service.server
+
+# Terminal 2: camera giả lập (cần MediaMTX và ffmpeg)
+docker run --rm -p 8554:8554 bluenviron/mediamtx:1.22.1
+ffmpeg -re -stream_loop -1 -i simulator/media/sample_caurong.mp4 -c copy \
+       -rtsp_transport tcp -f rtsp rtsp://localhost:8554/caurong
+
+# Terminal 3: ingestion
+python -m stream_ingestion.ingest --source rtsp://localhost:8554/caurong --interval 4
+```
+
+`--source` nhận cả đường dẫn file video, ví dụ `--source video.mp4 --interval 0 --max-frames 10`.
+
+### Biến môi trường
+
+| Service | Biến | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| inference | `MODEL_PATH` | `models/best.pt` | File weights |
+| inference | `DEVICE` | `cpu` | `cpu` hoặc chỉ số GPU (`0`) |
+| inference | `CLASS_CONFIDENCE` | `car=0.45,motorbike=0.25,bus=0.25,truck=0.25` | Ngưỡng tin cậy riêng cho từng lớp |
+| inference | `GRPC_PORT` / `GRPC_MAX_WORKERS` / `MAX_MESSAGE_MB` | `50051` / `4` / `10` | Cấu hình server |
+| ingestion | `RTSP_URL` | `rtsp://localhost:8554/caurong` | Luồng camera hoặc file video |
+| ingestion | `INFERENCE_ADDR` | `localhost:50051` | Địa chỉ gRPC |
+| ingestion | `SAMPLE_INTERVAL_S` | `15` | Số giây giữa hai khung được phân tích |
+| ingestion | `FRAME_WIDTH` / `FRAME_HEIGHT` / `JPEG_QUALITY` | `1290` / `725` / `85` | Kích thước và chất lượng ảnh gửi đi |
+| ingestion | `OUTPUT_CSV` / `MAX_FRAMES` | `output/counts.csv` / `0` | Nơi ghi kết quả; dừng sau N khung (0 = chạy mãi) |
+
+## 5. Hợp đồng gRPC
+
+Service `caurong.detector.v1.VehicleDetector` (`protos/detector.proto`):
+
+| RPC | Kiểu | Dùng khi |
+|---|---|---|
+| `Detect(DetectRequest) → DetectResponse` | unary | Một khung hình mỗi lần gọi (ingestion dùng cách này) |
+| `StreamDetect(stream DetectRequest) → stream DetectResponse` | bidirectional | Nhiều khung liên tục trên một kết nối HTTP/2 |
+| `HealthCheck → HealthCheckResponse` | unary | Kiểm tra model đã sẵn sàng (Docker healthcheck) |
+
+`DetectRequest` gồm `image` (bytes JPEG/PNG), `camera_id`, `frame_id`, `captured_at` và `confidence` (tuỳ chọn: 0 giữ ngưỡng riêng từng lớp, giá trị khác 0 áp một ngưỡng cho mọi lớp). `DetectResponse` gồm danh sách `detections` (`class_name`, `class_id`, `confidence`, `box` theo pixel của ảnh đã gửi, `in_roi`), `roi_counts` (số xe trong vùng đếm theo lớp), kích thước ảnh và `inference_ms`.
+
+**Mã lỗi:**
+
+| Trường hợp | Status code |
+|---|---|
+| Payload rỗng, không giải mã được thành ảnh, JPEG bị cắt | `INVALID_ARGUMENT` |
+| Ảnh có cạnh nhỏ hơn 64 px | `INVALID_ARGUMENT` |
+| `confidence` ngoài khoảng [0, 1) | `INVALID_ARGUMENT` |
+| Request lớn hơn `MAX_MESSAGE_MB` | `RESOURCE_EXHAUSTED` (gRPC tự trả) |
+| Lỗi khi chạy model | `INTERNAL` |
+| Server không chạy | `UNAVAILABLE` phía client; ingestion bỏ qua khung đó và thử lại ở khung sau |
+
+Gọi thử bằng Python:
+
+```python
+import grpc
+from protos import detector_pb2, detector_pb2_grpc
+
+stub = detector_pb2_grpc.VehicleDetectorStub(grpc.insecure_channel("localhost:50051"))
+with open("data/eval/frames/17_0139.jpg", "rb") as f:
+    reply = stub.Detect(detector_pb2.DetectRequest(image=f.read(), camera_id="demo", frame_id=1))
+print(dict(reply.roi_counts), f"{reply.inference_ms:.0f} ms")
+```
+
+## 6. Dữ liệu và train
+
+- **Dữ liệu train:** 30 ô ảnh 480×500 px (24 train, 6 val), cắt từ 15 khung hình camera ngày 26/08/2026. Có 803 box: 317 ô tô, 474 xe máy, 2 xe buýt, 10 xe tải. Nhãn do model VisDrone gán trước, sau đó người sửa trên CVAT.
+- **Lớp:** `dataset.yaml` giữ 10 lớp VisDrone để dùng lại được phần head của model nền. Detector ánh xạ đầu ra về 4 lớp của dự án: car và van → `car`, motor → `motorbike`, bus → `bus`, truck → `truck`. Các lớp người và xe đạp bị bỏ.
+- **Lệnh train:**
+
+```bash
+python train_yolo26.py --device cpu --promote      # hoặc --device 0 nếu có GPU
+```
+
+Cấu hình: khởi tạo từ `models/yolo26s_visdrone.pt`, đóng băng 10 lớp đầu, AdamW lr0 0.002, ảnh 640, batch 8, 60 epoch, patience 20, seed 0. Trên CPU 2 nhân, train mất 20,7 phút.
+
+**Kết quả kiểm định trên 6 ô val** (`runs/train/caurong_ft_val/`):
+
+| Lớp | Precision | Recall | mAP50 | mAP50-95 |
+|---|---|---|---|---|
+| Tất cả | 0,449 | 0,796 | 0,808 | 0,615 |
+| car | 0,624 | 0,924 | 0,896 | 0,702 |
+| motor (xe máy) | 0,364 | 0,890 | 0,774 | 0,452 |
+| truck | 0,358 | 0,575 | 0,752 | 0,690 |
+
+Precision và recall ở bảng trên được tính tại ngưỡng mà Ultralytics chọn để F1 lớn nhất trên đường cong. Khi chạy thật, hệ thống dùng ngưỡng riêng cho từng lớp ở mục 3–4.
+
+**Số đếm trong vùng đếm, so với đếm tay trên 9 khung hình** (`python scripts/evaluate_counts.py`):
+
+| Lớp | Model / đếm tay | Sai lệch tổng | Sai lệch trung bình mỗi khung | Tương quan r |
+|---|---|---|---|---|
+| Ô tô | 240 / 223 | +8% | 2,1 | 0,99 |
+| Xe máy | 399 / 427 | −7% | 10,7 | 0,92 |
+
+Ngưỡng 0,45 cho ô tô được chọn trên chính 9 khung hình này, nên con số ô tô có thể hơi lạc quan. Cần thêm ảnh đếm tay độc lập để kiểm tra lại.
+
+> **Ghi chú:** bản fine-tune trước đây trên Colab dừng sớm ở epoch 21 và đếm thiếu khoảng 72% xe máy, nên khi đó nhóm phải nhân số xe máy với hệ số 3,5. Lần train lại đủ 60 epoch trong repo này đã bỏ được hệ số đó.
+
+## 7. Test
+
+```bash
+pytest                       # 29 test: 16 của Lab 1 (tests/test_grpc.py) + 13 của Lab 2 (tests/test_benchmark.py)
+pytest tests/test_grpc.py --grpc-fake-server   # Lab 1 qua server giả lập trong tiến trình (1 test cần cổng thật bị bỏ qua)
+ruff check . && ruff format --check .
+```
+
+| Nhóm | Test |
+|---|---|
+| Happy path | HealthCheck; khung hình thật trả về đúng 4 lớp, box nằm trong ảnh, `roi_counts` khớp với các box `in_roi`; box theo đúng kích thước ảnh đã gửi; `confidence` override; `StreamDetect` trả lời đủ và đúng thứ tự |
+| Input lỗi | payload rỗng, bytes rác, JPEG bị cắt, ảnh quá nhỏ, `confidence` ngoài khoảng → `INVALID_ARGUMENT` |
+| Lỗi kết nối | inference server không chạy → ingestion bỏ qua khung, không crash; camera chết → thử lại theo backoff rồi dừng sau `max_reconnects` |
+| End-to-end | file video → ingestion → gRPC → CSV |
+| Hàm phụ | resize + nén JPEG, backoff 1-2-4-8 giây, đọc ngưỡng theo lớp |
+
+## 8. Hiệu năng đo được
+
+| Môi trường | Một khung hình (4 ô) | Ghi chú |
+|---|---|---|
+| Docker, CPU 2 nhân Xeon 2,1 GHz | khoảng 1,0–1,2 s | Đo bằng `inference_ms` trong log; vòng gọi gRPC thêm khoảng 10–35 ms |
+| Colab GPU T4 | 0,08 s cho model, 0,75 s tính cả đọc khung | Số đo của nhóm ngày 13/12/2026 |
+
+Với nhịp lấy mẫu 15 giây, cả CPU và GPU đều kịp xử lý theo thời gian thực.
+
+## 9. Lab 2: tăng tốc inference và xử lý theo batch
+
+Lab 2 mở rộng hệ thống từ 1 camera lên **8 camera**. Có ba thay đổi:
+- Model được biên dịch sang runtime tối ưu cho phần cứng.
+- Server nhận nhiều khung trong một lần gọi (`DetectBatch`).
+- Phía client gom khung của 8 camera thành batch.
+
+### 9.1. Máy đo
+
+| Thành phần | Cấu hình |
+|---|---|
+| CPU | Intel Xeon 2,1 GHz, **2 vCPU**, có AVX-512 VNNI và AMX |
+| RAM | 7,8 GB |
+| GPU | Không có (TensorRT chưa đo được) |
+| Phần mềm | Python 3.13, PyTorch 2.15 (CPU), Ultralytics 8.4.229, ONNX Runtime 1.29.0, OpenVINO 2026.5.1 |
+
+### 9.2. Xuất model (`export_accelerated.py`)
+
+```bash
+python export_accelerated.py                          # mọi định dạng máy này hỗ trợ
+python export_accelerated.py --targets openvino_int8  # chỉ một định dạng
+```
+
+| Định dạng | Dung lượng | So với FP32 | Thời gian xuất | Ghi chú |
+|---|---|---|---|---|
+| PyTorch `best.pt` | 19,38 MB | – | – | Ultralytics lưu trọng số FP16, khi chạy tính bằng FP32 |
+| ONNX FP32 | 36,80 MB | 100% | 7,4 s | batch động |
+| ONNX FP16 | 18,74 MB | 51% | 0,4 s | đổi từ FP32 bằng công cụ của ONNX Runtime, giữ đầu vào/ra FP32 |
+| OpenVINO FP32 | 36,51 MB | 100% | 3,3 s | |
+| OpenVINO FP16 | 18,58 MB | 51% | 3,2 s | |
+| OpenVINO INT8 | 9,93 MB | 27% | 24,9 s | lượng tử hoá bằng NNCF, hiệu chỉnh trên 30 ô ảnh (`data/calibration.yaml`) |
+| TensorRT FP16 | – | – | – | chỉ build khi có GPU NVIDIA (`Dockerfile.gpu`) |
+
+**Độ chính xác đếm sau khi xuất** (`python scripts/evaluate_counts.py --model <đường dẫn>`, 9 khung đếm tay):
+
+| Định dạng | Ô tô (lệch tổng · MAE/khung · r) | Xe máy (lệch tổng · MAE/khung · r) |
+|---|---|---|
+| PyTorch, ONNX FP32 | +8% · 2,1 · 0,99 | −7% · 10,7 · 0,92 |
+| ONNX FP16 | +8% · 2,1 · 0,99 | −7% · 10,8 · 0,92 |
+| OpenVINO FP32 | +7% · 2,2 · 0,98 | −9% · 10,1 · 0,92 |
+| OpenVINO FP16 | +7% · 2,1 · 0,98 | −9% · 10,4 · 0,92 |
+| OpenVINO INT8 | +8% · 2,4 · 0,98 | −6% · 11,4 · 0,89 |
+
+FP16 và INT8 gần như không làm giảm độ chính xác đếm. INT8 chỉ giảm nhẹ tương quan xe máy, từ 0,92 xuống 0,89.
+
+### 9.3. Server batch (`server_accelerated.py`)
+
+```bash
+python -m inference_service.server_accelerated     # ENGINE=auto: chọn engine nhanh nhất có sẵn
+ENGINE=openvino_fp16 python -m inference_service.server_accelerated
+```
+
+- **Chọn engine tự động** theo thứ tự `tensorrt_fp16` (khi có CUDA) → `openvino_int8` → `openvino_fp16` → `openvino_fp32` → `onnx_fp32` → `onnx_fp16` → `pytorch`. Thứ tự này lấy từ kết quả benchmark ở mục 9.5. `HealthCheck` trả về engine đang dùng và kích thước batch tối đa.
+- **`DetectBatch`** nhận 1–8 khung, thuộc bất kỳ camera nào. Tất cả các ô ảnh (4 ô mỗi khung) được đưa qua model trong một lần gọi.
+- **Kiểm tra đầu vào:**
+  - Batch rỗng, batch quá `MAX_BATCH_FRAMES` hoặc `confidence` ngoài [0, 1) bị từ chối cả batch bằng `INVALID_ARGUMENT`.
+  - Một khung hỏng **không làm hỏng cả batch**: kết quả của khung đó có trường `error`, các khung còn lại vẫn được xử lý.
+  - Lỗi khi chạy model trả về `INTERNAL`.
+- Các RPC của Lab 1 (`Detect`, `StreamDetect`) vẫn dùng được trên server này.
+
+### 9.4. Ingestion 8 camera (`ingest_batched.py`)
+
+```bash
+python -m stream_ingestion.ingest_batched --rtsp-base rtsp://localhost:8554/cam --cameras 8 --interval 15
+```
+
+- **Đọc camera:** mỗi camera có một thread riêng. Thread giữ luồng RTSP luôn được đọc hết và tự kết nối lại theo backoff.
+- **Lấy mẫu đồng bộ:** cả 8 camera lấy khung theo **cùng nhịp đồng hồ** (mỗi 15 giây). Nhờ vậy 8 khung của một nhịp vào hàng đợi gần như cùng lúc và đi chung một batch.
+- **Gom batch:** gửi ngay khi đủ `BATCH_SIZE` khung, hoặc khi khung chờ lâu nhất đã chờ `MAX_WAIT_MS`. Một camera bị rớt không giữ các camera khác lại.
+- **Hàng đợi có giới hạn** (`QUEUE_SIZE`): khi server không theo kịp, khung mới bị bỏ và được đếm, thay vì để độ trễ tăng mãi.
+
+### 9.5. Benchmark (`scripts/benchmark.py`)
+
+```bash
+python scripts/benchmark.py --batches 1 2 4 8 --repeats 5 --grpc
+```
+
+Mỗi runtime chạy trong một tiến trình riêng. Mỗi cấu hình gồm 1 lần chạy làm nóng và 5 lần đo, trên khung hình thật. Bảng đầy đủ nằm trong `runs/benchmark/benchmark.md`; dưới đây là trích batch 1 và batch 8:
+
+| Runtime | Batch (khung) | Latency/batch (ms, mean · p95) | ms/khung | Khung/s |
+|---|---|---|---|---|
+| PyTorch | 1 | 937 · 997 | 937 | 1,07 |
+| PyTorch | 8 | 9254 · 9384 | 1157 | 0,86 |
+| ONNX Runtime FP32 | 1 | 828 · 881 | 828 | 1,21 |
+| ONNX Runtime FP32 | 8 | 7268 · 7931 | 908 | 1,10 |
+| ONNX Runtime FP16 | 1 | 922 · 995 | 922 | 1,08 |
+| ONNX Runtime FP16 | 8 | hết bộ nhớ (7,8 GB) | | |
+| OpenVINO FP32 | 1 | 173 · 191 | 173 | 5,79 |
+| OpenVINO FP32 | 8 | 1413 · 1498 | 177 | 5,66 |
+| OpenVINO FP16 | 1 | 164 · 190 | 164 | 6,11 |
+| OpenVINO FP16 | 8 | 1418 · 1503 | 177 | 5,64 |
+| OpenVINO INT8 | 1 | 170 · 180 | 170 | 5,87 |
+| OpenVINO INT8 | 8 | 1337 · 1487 | 167 | 5,98 |
+| OpenVINO INT8 qua gRPC `DetectBatch` | 8 | 1448 · 1511 | 181 | 5,53 |
+
+![Throughput và latency theo batch size](runs/benchmark/fps_vs_batch.png)
+
+**Nhận xét:**
+
+1. **OpenVINO nhanh hơn PyTorch khoảng 5,5 lần** trên CPU này: 165–175 ms/khung so với khoảng 940 ms. Với 8 camera lấy mẫu 15 giây/lần (cần 0,53 khung/s), mọi runtime đều đủ, nhưng OpenVINO còn dư hơn 10 lần.
+2. **Trên OpenVINO, INT8, FP16 và FP32 chạy gần bằng nhau.** CPU này có AMX nên OpenVINO mặc định tính FP32 và FP16 bằng bfloat16 (`INFERENCE_PRECISION_HINT = bf16`). Đo riêng phần model: INT8 mất 35,5 ms mỗi ô, FP32 44,7 ms mỗi ô, tức INT8 nhanh hơn khoảng 20%; phần còn lại (cắt ô, phóng ảnh, NMS, lọc vùng đếm) tốn 12–19 ms mỗi khung. Lợi ích lớn nhất của INT8 ở đây là **model nhỏ hơn 3,7 lần**. Trên CPU không có AMX, khoảng cách tốc độ sẽ lớn hơn.
+3. **Batch lớn không tăng throughput trên 2 vCPU.** Mỗi khung đã là một batch 4 ô, đủ dùng hết 2 nhân, nên gom thêm khung chỉ làm latency tăng gần tuyến tính. Batching sẽ có ích rõ trên GPU, nơi một ô 640×640 chưa đủ làm GPU bận. Trên CPU nhỏ, giá trị của batch nằm ở chỗ **giảm số lần gọi mạng**: 1 RPC cho 8 camera thay vì 8 RPC.
+4. **ONNX Runtime FP16 trên CPU không có lợi.** CPU không tính FP16 trực tiếp nên runtime phải chuyển kiểu qua lại: chậm hơn FP32 và hết 7,8 GB RAM ở batch 8 khung (32 ô).
+5. **gRPC gần như không thêm chi phí:** 169 ms/khung qua gRPC so với 170 ms khi gọi trực tiếp ở batch 1.
+
+### 9.6. Chạy bằng Docker
+
+```bash
+python export_accelerated.py                                   # tạo models/accelerated/
+docker compose -f docker-compose.accelerated.yml up --build
+tail -f output/counts_batched.csv                              # mỗi dòng: camera, số xe, batch_size, thời gian chờ
+SAMPLE_INTERVAL_S=5 docker compose -f docker-compose.accelerated.yml up   # nhịp nhanh hơn để demo
+```
+
+- **`Dockerfile.cpu`** đóng gói OpenVINO và ONNX Runtime cùng các model đã xuất. Engine được chọn bằng biến `ENGINE` (mặc định `auto`).
+- **Kết quả chạy thử trong Docker** trên máy ở mục 9.1: mỗi nhịp gom đủ 8 khung của 8 camera; một batch xử lý trên OpenVINO INT8 mất **1,7–1,9 giây**. Thời gian này cao hơn mục 9.5 vì 8 tiến trình ffmpeg và 8 bộ giải mã RTSP cùng dùng chung 2 vCPU.
+- **Thử ngắt camera:** khi tắt cả 8 camera giả lập rồi bật lại, ingestion tự kết nối lại. Trong lúc các camera kết nối lại ở các thời điểm khác nhau, batch tạm nhỏ lại (1–6 khung), rồi trở về 8 khung từ nhịp tiếp theo.
+- **`Dockerfile.gpu`** (TensorRT FP16) **chưa được kiểm thử** vì không có GPU NVIDIA. Engine TensorRT gắn với từng GPU, nên container sẽ tự build `best.engine` từ `best.pt` ở lần khởi động đầu.
+
+### 9.7. Test Lab 2 (`tests/test_benchmark.py`, 13 test)
+
+| Nhóm | Test |
+|---|---|
+| Model đã xuất | `auto` chọn đúng engine ưu tiên cao nhất đang có; FP16 nhỏ hơn 60% FP32 và INT8 nhỏ hơn 35% FP32; tên engine lạ bị từ chối; batch cho cùng số đếm với từng khung riêng (lệch tối đa 1) |
+| DetectBatch | HealthCheck báo engine và giới hạn batch; 8 khung trả về đúng 8 kết quả theo thứ tự camera; một khung hỏng không làm hỏng batch; batch rỗng hoặc 9 khung → `INVALID_ARGUMENT` |
+| Tải | Batch 8 khung trả về trong giới hạn `LATENCY_BUDGET_S` (mặc định 15 s) và đạt ít nhất 8/15 khung/s; batch 8 không làm throughput giảm dưới 70% so với gọi từng khung |
+| Gom batch phía client | `collect_batch` gửi khi đủ batch hoặc hết thời gian chờ; 3 camera qua `BatchedIngestor` cho ra các batch nhiều khung trong CSV |

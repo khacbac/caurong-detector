@@ -1,0 +1,57 @@
+# Lab 2 stack: 8 simulated cameras -> batched ingestion -> DetectBatch -> accelerated CPU inference.
+#   python export_accelerated.py                      # once, to create models/accelerated/
+#   docker compose -f docker-compose.accelerated.yml up --build
+#   tail -f output/counts_batched.csv
+name: caurong-detector-lab2
+
+services:
+  rtsp-server:
+    image: bluenviron/mediamtx:1.22.1
+    networks: [backend]
+    restart: unless-stopped
+
+  cameras:
+    build: { context: ., target: camera-sim }
+    image: caurong/camera-sim
+    command: ["/simulator/publish_cameras.sh"]
+    environment:
+      RTSP_SERVER: rtsp://rtsp-server:8554
+      NUM_CAMERAS: "8"
+    depends_on: [rtsp-server]
+    networks: [backend]
+    restart: unless-stopped
+
+  inference:
+    build: { context: ., dockerfile: Dockerfile.cpu }
+    image: caurong/inference-cpu
+    environment:
+      ENGINE: auto
+      MAX_BATCH_FRAMES: "8"
+      GRPC_MAX_WORKERS: "4"
+    networks: [backend]
+    restart: unless-stopped
+
+  ingestion:
+    build: { context: ., target: ingestion }
+    image: caurong/ingestion
+    command: ["python", "-m", "stream_ingestion.ingest_batched"]
+    environment:
+      RTSP_BASE: rtsp://rtsp-server:8554/cam
+      NUM_CAMERAS: "8"
+      INFERENCE_ADDR: inference:50051
+      SAMPLE_INTERVAL_S: "${SAMPLE_INTERVAL_S:-15}"
+      BATCH_SIZE: "8"
+      MAX_WAIT_MS: "1000"
+      OUTPUT_CSV: /app/output/counts_batched.csv
+    volumes:
+      - ./output:/app/output
+    depends_on:
+      inference: { condition: service_healthy }
+      cameras: { condition: service_started }
+    networks: [backend]
+    restart: unless-stopped
+
+networks:
+  backend:
+    driver: bridge
+    internal: true

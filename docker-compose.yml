@@ -1,0 +1,53 @@
+# Local stack: simulated IP camera -> StreamIngestion -> gRPC -> ObjectDetectionInference.
+# All services share one isolated bridge network with no route to the outside world.
+#   docker compose up --build
+#   cat output/counts.csv
+name: caurong-detector
+
+services:
+  rtsp-server:
+    image: bluenviron/mediamtx:1.22.1
+    networks: [backend]
+    restart: unless-stopped
+
+  camera-sim:
+    build: { context: ., target: camera-sim }
+    image: caurong/camera-sim
+    environment:
+      RTSP_PUBLISH_URL: rtsp://rtsp-server:8554/caurong
+    depends_on: [rtsp-server]
+    networks: [backend]
+    restart: unless-stopped
+
+  inference:
+    build: { context: ., target: inference }
+    image: caurong/inference
+    environment:
+      DEVICE: cpu
+      CLASS_CONFIDENCE: "car=0.45,motorbike=0.25,bus=0.25,truck=0.25"
+      GRPC_PORT: "50051"
+      GRPC_MAX_WORKERS: "4"
+    networks: [backend]
+    restart: unless-stopped
+
+  ingestion:
+    build: { context: ., target: ingestion }
+    image: caurong/ingestion
+    environment:
+      RTSP_URL: rtsp://rtsp-server:8554/caurong
+      INFERENCE_ADDR: inference:50051
+      CAMERA_ID: tay-cau-rong
+      SAMPLE_INTERVAL_S: "${SAMPLE_INTERVAL_S:-15}"
+      OUTPUT_CSV: /app/output/counts.csv
+    volumes:
+      - ./output:/app/output
+    depends_on:
+      inference: { condition: service_healthy }
+      camera-sim: { condition: service_started }
+    networks: [backend]
+    restart: unless-stopped
+
+networks:
+  backend:
+    driver: bridge
+    internal: true

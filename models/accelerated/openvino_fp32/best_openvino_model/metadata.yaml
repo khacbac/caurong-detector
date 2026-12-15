@@ -1,0 +1,33 @@
+description: Ultralytics YOLO26s model trained on /home/claude/caurong-detector/data/dataset.yaml
+author: Ultralytics
+date: "2026-12-14T23:02:05.323939+07:00"
+version: "8.4.229"
+license: AGPL-3.0 License (https://ultralytics.com/license)
+docs: https://docs.ultralytics.com
+stride: 32
+task: detect
+head: Detect
+batch: 1
+imgsz:
+- 640
+- 640
+names:
+  0: pedestrian
+  1: people
+  2: bicycle
+  3: car
+  4: van
+  5: truck
+  6: tricycle
+  7: awning-tricycle
+  8: bus
+  9: motor
+args:
+  data: null
+  batch: 1
+  fraction: 1.0
+  quantize: null
+  nms: null
+  dynamic: true
+channels: 3
+end2end: false

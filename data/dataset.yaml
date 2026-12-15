@@ -1,0 +1,25 @@
+# Dataset config for fine-tuning YOLO26 on the Tây Cầu Rồng camera (Da Nang).
+#
+# 30 tiles (240x250 px crops around the counting zone, upscaled 2x to 480x500)
+# cut from 15 camera frames. Labels were pre-filled by a VisDrone model and
+# corrected by hand in CVAT (YOLO 1.1 export).
+#
+# The class list keeps the 10 VisDrone classes so that the detection head of the
+# VisDrone-pretrained model can be reused as is. Only 4 indices appear in the
+# labels: 3 car, 5 truck, 8 bus, 9 motor. The inference service maps the model's
+# output to the project's 4 classes (car, motorbike, bus, truck).
+
+train: train/images
+val: val/images
+
+names:
+  0: pedestrian
+  1: people
+  2: bicycle
+  3: car
+  4: van
+  5: truck
+  6: tricycle
+  7: awning-tricycle
+  8: bus
+  9: motor

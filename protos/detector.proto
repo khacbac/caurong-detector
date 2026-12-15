@@ -1,0 +1,73 @@
+// gRPC contract between the StreamIngestion client and the
+// ObjectDetectionInference service for the Tây Cầu Rồng vehicle counter.
+syntax = "proto3";
+
+package caurong.detector.v1;
+
+service VehicleDetector {
+  // Detects vehicles in one encoded frame (JPEG or PNG bytes).
+  rpc Detect (DetectRequest) returns (DetectResponse);
+  // Same as Detect, for a continuous sequence of frames on one connection.
+  rpc StreamDetect (stream DetectRequest) returns (stream DetectResponse);
+  // Reports whether the model is loaded and ready.
+  rpc HealthCheck (HealthCheckRequest) returns (HealthCheckResponse);
+  // Lab 2: detects vehicles in several frames (e.g. one per camera) with one model call.
+  rpc DetectBatch (DetectBatchRequest) returns (DetectBatchResponse);
+}
+
+message DetectRequest {
+  bytes image = 1;              // Encoded frame, JPEG recommended.
+  string camera_id = 2;         // Source camera, echoed back in the response.
+  int64 frame_id = 3;           // Sequence number set by the client.
+  double captured_at = 4;       // Unix time (seconds) when the frame was read.
+  float confidence = 5;         // Optional override of the score threshold (0 = server default).
+}
+
+message BoundingBox {
+  float x1 = 1;                 // Pixel coordinates in the frame as sent.
+  float y1 = 2;
+  float x2 = 3;
+  float y2 = 4;
+}
+
+message Detection {
+  string class_name = 1;        // car, motorbike, bus or truck.
+  int32 class_id = 2;           // 0 car, 1 motorbike, 2 bus, 3 truck.
+  float confidence = 3;
+  BoundingBox box = 4;
+  bool in_roi = 5;              // True when the box centre is inside the counting zone.
+}
+
+message DetectResponse {
+  string camera_id = 1;
+  int64 frame_id = 2;
+  repeated Detection detections = 3;
+  map<string, int32> roi_counts = 4;  // Vehicles inside the counting zone, per class.
+  int32 image_width = 5;
+  int32 image_height = 6;
+  float inference_ms = 7;       // Model time on the server, excluding transport (batch time / frames).
+  string error = 8;             // Set when this frame was rejected; the other fields are then empty.
+}
+
+message DetectBatchRequest {
+  repeated DetectRequest frames = 1;  // 1..max_batch_frames frames, any mix of cameras.
+  float confidence = 2;               // Optional override for the whole batch (0 = server default).
+}
+
+message DetectBatchResponse {
+  repeated DetectResponse results = 1;  // Same order as the request's frames.
+  float batch_inference_ms = 2;         // Model time for the whole batch.
+  string engine = 3;                    // Runtime that served the batch, e.g. openvino_int8.
+  int32 frames_processed = 4;           // Frames that decoded and went through the model.
+}
+
+message HealthCheckRequest {}
+
+message HealthCheckResponse {
+  bool ready = 1;
+  string model_path = 2;
+  string device = 3;
+  repeated string classes = 4;
+  string engine = 5;            // Lab 2: runtime in use (pytorch, onnx_fp32, openvino_int8, ...).
+  int32 max_batch_frames = 6;   // Lab 2: largest batch DetectBatch accepts.
+}
