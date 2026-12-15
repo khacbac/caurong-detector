@@ -8,12 +8,14 @@ Dùng cho buổi thuyết trình Final (buổi 10). Demo khoảng 6 phút, kể 
 
 1. Trên trang repo GitHub: **Code → Codespaces → Create codespace on main**. Codespace tự chạy `demo/start.sh`: khôi phục lịch sử MLflow, build và khởi động 8 camera, ingestion kèm trang xem trực tiếp, inference OpenVINO INT8, Prometheus, Grafana, MLflow. Lần đầu build mất khoảng 10–15 phút; xem tiến độ bằng `tail -f /tmp/demo-start.log` trong terminal của codespace.
 2. Khi script in "Demo is running", mở tab **PORTS** trong codespace: cổng 8080 (trang xem trực tiếp), 3000 (Grafana), 5000 (MLflow). Muốn mở trên máy chưa đăng nhập GitHub (máy của phòng, máy thầy): chuột phải vào cổng → **Port Visibility → Public**.
-3. Chạy thử toàn bộ kịch bản một lần, rồi **Stop codespace** để tiết kiệm giờ miễn phí (Codespaces → `...` → Stop). Codespace dừng vẫn giữ image đã build.
+3. Lần đầu mở terminal trong codespace, VS Code hỏi "Do you trust the authors of the files in this folder?": chọn **Trust Folder & Continue** (repo của chính nhóm), nếu không terminal sẽ không chạy được `demo/incident.sh`.
+4. Chạy thử toàn bộ kịch bản một lần, rồi **Stop codespace** để tiết kiệm giờ miễn phí (Codespaces → `...` → Stop). Codespace dừng vẫn giữ image đã build.
 
 ### Ngày thuyết trình
 
 - 10 phút trước giờ: mở lại codespace (repo → Code → Codespaces → chọn codespace cũ). Lần này không phải build, hệ thống lên trong khoảng 2 phút.
 - Mở sẵn 4 tab trình duyệt: trang xem trực tiếp, Grafana, MLflow (Models → `caurong-vehicle-counter`), trang Actions của repo.
+- Trên codespace 2 nhân, một lô 8 khung mất khoảng 4–8 giây (máy riêng của nhóm khoảng 1,5 giây) vì giải mã 8 luồng video và chạy model dùng chung 2 nhân; vẫn dưới chu kỳ 15 giây, không bỏ khung. Nếu cần nhanh hơn, chọn máy 4 nhân khi tạo codespace (tốn giờ miễn phí gấp đôi).
 - Codespace tự dừng sau 30 phút không có thao tác trong cửa sổ codespace; giữ cửa sổ đó mở và thao tác nhẹ trước khi demo.
 
 ### Chạy trên máy riêng (không dùng Codespaces)
