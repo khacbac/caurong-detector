@@ -16,3 +16,12 @@ ignore = ["D100", "D104", "D203", "D213", "D413"]
 # gRPC handler names (Detect, StreamDetect, HealthCheck) are fixed by protos/detector.proto.
 "inference_service/server.py" = ["N802"]
 "inference_service/server_accelerated.py" = ["N802"]
+
+[tool.coverage.run]
+# The deployed services; scripts/ and the training/export entry points are offline tools.
+source = ["inference_service", "stream_ingestion"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true

@@ -14,7 +14,17 @@ protobuf==7.36.1
 opencv-python-headless>=4.10
 numpy>=1.26
 
+# Lab 2: accelerated runtimes (inference)
+openvino==2026.5.1
+onnxruntime==1.29.0
+
+# Lab 2: exporting and quantising models (export_accelerated.py only)
+onnx==1.23.2
+onnxslim==0.1.99
+nncf==3.5.0
+
 # Tests and code quality
 pytest>=8.0
 pytest-grpc==0.8.0
+pytest-cov>=6.0
 ruff>=0.6

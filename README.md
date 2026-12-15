@@ -1,5 +1,7 @@
 # caurong-detector: đếm xe từ camera Tây Cầu Rồng bằng YOLO26 và gRPC
 
+[![CI](https://github.com/khacbac/caurong-detector/actions/workflows/ci.yml/badge.svg)](https://github.com/khacbac/caurong-detector/actions/workflows/ci.yml)
+
 **Môn:** DDM501.22 – AI trong sản xuất: DevOps, DataOps, MLOps · **Lab 1:** Custom Computer Vision Object Detection with YOLO26 · **Lab 2:** Production Inference Acceleration and Batch Processing (mục 9) · **Chạy lại video 2 giờ:** mục 10
 **Nhóm ABNQ:** Hồ Khắc Bắc · Đặng Thành Nhân · Lê Trọng Quang · Nguyễn Việt Anh
 
@@ -70,6 +72,8 @@ caurong-detector/
 ├── scripts/count_video_frames.py # Đếm xe trên các khung cắt từ video ghi sẵn (mục 10)
 ├── tests/test_grpc.py            # Test tích hợp Lab 1 (pytest-grpc)
 ├── tests/test_benchmark.py       # Test Lab 2: engine, DetectBatch, tải, gom batch
+├── tests/test_units.py           # Unit test: health check, lỗi model, cấu hình, camera và server không phản hồi
+├── .github/workflows/ci.yml      # CI: lint → test + coverage → build Docker
 ├── train_yolo26.py               # Script fine-tune
 ├── export_accelerated.py         # Lab 2: xuất ONNX / OpenVINO / TensorRT
 ├── Dockerfile                    # Multi-target: inference, ingestion, camera-sim
@@ -213,7 +217,8 @@ Ngưỡng 0,45 cho ô tô được chọn trên chính 9 khung hình này, nên 
 ## 7. Test
 
 ```bash
-pytest                       # 29 test: 16 của Lab 1 (tests/test_grpc.py) + 13 của Lab 2 (tests/test_benchmark.py)
+pytest                       # 42 test: 16 Lab 1 (test_grpc.py), 13 Lab 2 (test_benchmark.py), 13 unit (test_units.py)
+pytest --cov                 # kèm coverage của inference_service và stream_ingestion (ngưỡng 80%, hiện 90%)
 pytest tests/test_grpc.py --grpc-fake-server   # Lab 1 qua server giả lập trong tiến trình (1 test cần cổng thật bị bỏ qua)
 ruff check . && ruff format --check .
 ```
@@ -225,6 +230,18 @@ ruff check . && ruff format --check .
 | Lỗi kết nối | inference server không chạy → ingestion bỏ qua khung, không crash; camera chết → thử lại theo backoff rồi dừng sau `max_reconnects` |
 | End-to-end | file video → ingestion → gRPC → CSV |
 | Hàm phụ | resize + nén JPEG, backoff 1-2-4-8 giây, đọc ngưỡng theo lớp |
+
+### CI trên GitHub Actions
+
+Mỗi lần push lên `main` hoặc mở pull request, `.github/workflows/ci.yml` chạy ba job theo thứ tự:
+
+| Job | Làm gì | Dừng khi |
+|---|---|---|
+| `lint` | `ruff check` (PEP8, docstring, import) và `ruff format --check` | Có lỗi style |
+| `test` | Cài PyTorch CPU và `requirements.txt`, kiểm tra file sinh từ `detector.proto` còn khớp, chạy toàn bộ pytest kèm coverage | Có test lỗi hoặc coverage dưới 80% |
+| `docker` | Build 4 image: `inference`, `ingestion`, `camera-sim` (Dockerfile) và `Dockerfile.cpu`, không push | Một image build lỗi |
+
+Báo cáo coverage hiện ở trang tóm tắt của mỗi lần chạy; `coverage.xml` và `test-results.xml` được lưu làm artifact.
 
 ## 8. Hiệu năng đo được
 

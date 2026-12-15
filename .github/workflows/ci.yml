@@ -1,0 +1,111 @@
+# Continuous integration for caurong-detector.
+#
+#   lint   - ruff check and ruff format --check (PEP8, docstrings, imports)
+#   test   - all pytest suites on CPU, with a coverage gate of 80% on the services
+#   docker - builds every image the compose files use (nothing is pushed)
+#
+# The jobs run in that order, so a style error stops the run before the slow steps.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: pip install "ruff==0.16.9"
+      - name: ruff check
+        run: ruff check --output-format=github .
+      - name: ruff format --check
+        run: ruff format --check .
+
+  test:
+    name: Tests and coverage
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install CPU-only PyTorch
+        run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Check that the compiled protos match detector.proto
+        run: |
+          python -m grpc_tools.protoc -I. --python_out=/tmp --pyi_out=/tmp --grpc_python_out=/tmp protos/detector.proto
+          diff -q /tmp/protos/detector_pb2.pyi protos/detector_pb2.pyi
+      - name: pytest
+        run: >-
+          pytest -q
+          --cov --cov-report=term --cov-report=xml
+          --junitxml=test-results.xml
+      - name: Coverage summary
+        if: always()
+        run: |
+          {
+            echo "### Coverage of the services"
+            echo '```'
+            python -m coverage report || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            coverage.xml
+            test-results.xml
+
+  docker:
+    name: Docker images
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { file: Dockerfile, target: inference }
+          - { file: Dockerfile, target: ingestion }
+          - { file: Dockerfile, target: camera-sim }
+          - { file: Dockerfile.cpu, target: "" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build ${{ matrix.file }} ${{ matrix.target }}
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          target: ${{ matrix.target }}
+          push: false
+          cache-from: type=gha,scope=${{ matrix.file }}-${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.file }}-${{ matrix.target }}
