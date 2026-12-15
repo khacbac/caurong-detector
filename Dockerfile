@@ -36,8 +36,9 @@ CMD ["python", "-m", "inference_service.server"]
 
 # ---------- ingestion: reads the RTSP camera and calls the inference service ----------
 FROM base AS ingestion
-RUN pip install "opencv-python-headless==4.12.0.88" "numpy>=1.26"
+RUN pip install "opencv-python-headless==4.12.0.88" "numpy>=1.26" "prometheus-client==0.26.0"
 COPY stream_ingestion/ stream_ingestion/
+COPY monitoring/drift_reference.json monitoring/drift_reference.json
 ENV RTSP_URL=rtsp://rtsp-server:8554/caurong \
     INFERENCE_ADDR=inference:50051 \
     CAMERA_ID=tay-cau-rong \

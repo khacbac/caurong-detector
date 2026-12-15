@@ -1,7 +1,11 @@
-# Lab 2 stack: 8 simulated cameras -> batched ingestion -> DetectBatch -> accelerated CPU inference.
+# Lab 2 + monitoring: 8 simulated cameras -> batched ingestion -> DetectBatch -> accelerated CPU
+# inference, watched by Prometheus and Grafana.
 #   python export_accelerated.py                      # once, to create models/accelerated/
 #   docker compose -f docker-compose.accelerated.yml up --build
 #   tail -f output/counts_batched.csv
+#   Grafana    http://localhost:3000   (dashboard "Cầu Rồng – Giám sát hệ thống đếm xe")
+#   Prometheus http://localhost:9090   (Alerts tab)
+# Drift demo: DARK_CAMERAS=8 DARK_AFTER_S=120 docker compose -f docker-compose.accelerated.yml up
 name: caurong-detector-lab2
 
 services:
@@ -17,6 +21,9 @@ services:
     environment:
       RTSP_SERVER: rtsp://rtsp-server:8554
       NUM_CAMERAS: "8"
+      DARK_CAMERAS: "${DARK_CAMERAS:-}"
+      DARK_AFTER_S: "${DARK_AFTER_S:-120}"
+      DARK_LEVEL: "${DARK_LEVEL:--0.35}"
     depends_on: [rtsp-server]
     networks: [backend]
     restart: unless-stopped
@@ -28,6 +35,7 @@ services:
       ENGINE: auto
       MAX_BATCH_FRAMES: "8"
       GRPC_MAX_WORKERS: "4"
+      METRICS_PORT: "9101"
     networks: [backend]
     restart: unless-stopped
 
@@ -43,6 +51,8 @@ services:
       BATCH_SIZE: "8"
       MAX_WAIT_MS: "1000"
       OUTPUT_CSV: /app/output/counts_batched.csv
+      METRICS_PORT: "9102"
+      DRIFT_REFERENCE: /app/monitoring/drift_reference.json
     volumes:
       - ./output:/app/output
     depends_on:
@@ -51,7 +61,48 @@ services:
     networks: [backend]
     restart: unless-stopped
 
+  prometheus:
+    image: prom/prometheus:v3.8.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+    networks: [backend, monitoring]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-caurong}"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/caurong.json
+      # Works offline: no update checks or plugin downloads from grafana.com.
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [prometheus]
+    networks: [monitoring]
+    restart: unless-stopped
+
 networks:
+  # Cameras, ingestion and inference talk only to each other.
   backend:
     driver: bridge
     internal: true
+  # Prometheus and Grafana, published on localhost for the browser.
+  monitoring:
+    driver: bridge
+
+volumes:
+  prometheus-data:
+  grafana-data:

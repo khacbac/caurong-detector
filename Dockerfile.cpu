@@ -15,7 +15,7 @@ WORKDIR /app
 # CPU-only PyTorch (pre/post-processing and the fallback engine), then the CPU runtimes.
 RUN pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu \
     && pip install "ultralytics==8.4.229" "grpcio==1.86.0" "protobuf==7.36.1" \
-                   "openvino==2026.5.1" "onnxruntime==1.29.0"
+                   "openvino==2026.5.1" "onnxruntime==1.29.0" "prometheus-client==0.26.0"
 COPY protos/ protos/
 COPY inference_service/ inference_service/
 COPY models/best.pt models/best.pt
@@ -25,7 +25,7 @@ ENV ENGINE=auto \
     CLASS_CONFIDENCE="car=0.45,motorbike=0.25,bus=0.25,truck=0.25" \
     GRPC_PORT=50051 \
     YOLO_OFFLINE=1
-EXPOSE 50051
+EXPOSE 50051 9101
 HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --retries=6 \
     CMD ["python", "-m", "inference_service.healthcheck"]
 CMD ["python", "-m", "inference_service.server_accelerated"]

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/khacbac/caurong-detector/actions/workflows/ci.yml/badge.svg)](https://github.com/khacbac/caurong-detector/actions/workflows/ci.yml)
 
-**Môn:** DDM501.22 – AI trong sản xuất: DevOps, DataOps, MLOps · **Lab 1:** Custom Computer Vision Object Detection with YOLO26 · **Lab 2:** Production Inference Acceleration and Batch Processing (mục 9) · **Chạy lại video 2 giờ:** mục 10
+**Môn:** DDM501.22 – AI trong sản xuất: DevOps, DataOps, MLOps · **Lab 1:** Custom Computer Vision Object Detection with YOLO26 · **Lab 2:** Production Inference Acceleration and Batch Processing (mục 9) · **Chạy lại video 2 giờ:** mục 10 · **Monitoring:** mục 11
 **Nhóm ABNQ:** Hồ Khắc Bắc · Đặng Thành Nhân · Lê Trọng Quang · Nguyễn Việt Anh
 
 Hệ thống phát hiện và đếm **ô tô, xe máy, xe buýt, xe tải** trong vùng nút giao của camera giao thông Tây Cầu Rồng (Đà Nẵng). Model hiện tại đếm tốt ô tô và xe máy, nhưng gộp xe buýt và xe tải vào ô tô (xem mục 10). Kiến trúc tách thành hai microservice như đề Lab 1:
@@ -72,6 +72,7 @@ caurong-detector/
 ├── scripts/count_video_frames.py # Đếm xe trên các khung cắt từ video ghi sẵn (mục 10)
 ├── tests/test_grpc.py            # Test tích hợp Lab 1 (pytest-grpc)
 ├── tests/test_benchmark.py       # Test Lab 2: engine, DetectBatch, tải, gom batch
+├── tests/test_monitoring.py      # Test metrics, drift, và cấu hình Prometheus/Grafana khớp với code
 ├── tests/test_units.py           # Unit test: health check, lỗi model, cấu hình, camera và server không phản hồi
 ├── .github/workflows/ci.yml      # CI: lint → test + coverage → build Docker
 ├── train_yolo26.py               # Script fine-tune
@@ -80,7 +81,12 @@ caurong-detector/
 ├── Dockerfile.cpu                # Lab 2: inference OpenVINO + ONNX Runtime
 ├── Dockerfile.gpu                # Lab 2: inference TensorRT (chưa kiểm thử, không có GPU)
 ├── docker-compose.yml            # Lab 1: 4 service trên một mạng bridge nội bộ
-├── docker-compose.accelerated.yml  # Lab 2: 8 camera + ingestion batch + inference CPU
+├── docker-compose.accelerated.yml  # Lab 2: 8 camera + ingestion batch + inference CPU + Prometheus + Grafana
+├── monitoring/                   # Prometheus (scrape, cảnh báo), Grafana (dashboard), drift_reference.json
+├── inference_service/metrics.py  # Metrics của inference: độ trễ, batch, độ tin cậy, engine
+├── stream_ingestion/metrics.py   # Metrics của ingestion: số xe theo camera, khung bỏ/lỗi, hàng đợi, drift
+├── stream_ingestion/drift.py     # Độ sáng, độ tương phản, độ nét của khung và z-score so với tham chiếu
+├── scripts/build_drift_reference.py  # Tạo monitoring/drift_reference.json từ 44 khung tham chiếu
 ├── requirements.txt
 └── pyproject.toml                # Cấu hình ruff (PEP8, docstring)
 ```
@@ -217,7 +223,7 @@ Ngưỡng 0,45 cho ô tô được chọn trên chính 9 khung hình này, nên 
 ## 7. Test
 
 ```bash
-pytest                       # 42 test: 16 Lab 1 (test_grpc.py), 13 Lab 2 (test_benchmark.py), 13 unit (test_units.py)
+pytest                       # 52 test: 16 Lab 1, 13 Lab 2, 13 unit (test_units.py), 10 monitoring (test_monitoring.py)
 pytest --cov                 # kèm coverage của inference_service và stream_ingestion (ngưỡng 80%, hiện 90%)
 pytest tests/test_grpc.py --grpc-fake-server   # Lab 1 qua server giả lập trong tiến trình (1 test cần cổng thật bị bỏ qua)
 ruff check . && ruff format --check .
@@ -401,3 +407,62 @@ python scripts/count_video_frames.py frames/ --start 15:43:49 --out runs/video_2
 Đơn vị là số xe trong vùng đếm, trung bình mỗi khung hình. Khung 5 phút đông nhất là 17:08–17:13 với 106,4 xe.
 
 **Hạn chế:** model train lại không còn tách được xe buýt và xe tải. Dữ liệu train chỉ có 2 xe buýt và 10 xe tải, nên model gộp chúng vào ô tô. Model gốc VisDrone (`models/yolo26s_visdrone.pt`) vẫn nhận ra khoảng 1,5 xe buýt/xe tải mỗi khung trên cùng video.
+
+## 11. Monitoring: Prometheus, Grafana và phát hiện drift
+
+```bash
+docker compose -f docker-compose.accelerated.yml up --build
+# Grafana:    http://localhost:3000  (mở thẳng dashboard, xem không cần đăng nhập; admin / caurong để sửa)
+# Prometheus: http://localhost:9090  (tab Alerts)
+```
+
+![Dashboard Grafana khi camera 8 bị làm tối](docs/images/grafana_dashboard.png)
+
+### 11.1. Số liệu thu thập
+
+Hai service tự xuất metrics, Prometheus lấy mỗi 5 giây qua mạng nội bộ `backend`. Cổng metrics không mở ra ngoài; chỉ Prometheus (9090) và Grafana (3000) mở trên `localhost`.
+
+| Service (cổng) | Metric chính | Dùng để |
+|---|---|---|
+| inference (9101) | `caurong_inference_requests_total{method,code}`, `caurong_inference_request_seconds`, `caurong_inference_batch_frames`, `caurong_inference_frames_total{result}`, `caurong_detection_confidence{vehicle_class}`, `caurong_model_info{engine}` | Lỗi theo mã gRPC, độ trễ phía server, cỡ batch, khung hỏng, độ tin cậy của model, engine đang chạy |
+| ingestion (9102) | `caurong_vehicles_in_zone{camera,vehicle_class}`, `caurong_camera_last_frame_timestamp_seconds`, `caurong_frames_{sampled,analysed,dropped,failed}_total`, `caurong_camera_reconnects_total`, `caurong_queue_wait_seconds`, `caurong_batch_round_trip_seconds`, `caurong_image_feature`, `caurong_image_drift_zscore` | Mật độ giao thông, camera sống/chết, khung bị bỏ, độ trễ đầu-cuối, drift hình ảnh |
+
+### 11.2. Phát hiện drift
+
+Model chỉ được kiểm chứng trên khung hình ban ngày của một buổi chiều. Khi hình ảnh đổi khác (trời tối, mưa, chói, ống kính bẩn hoặc lệch góc), số đếm sai trước khi có ai nhận ra. Hệ thống theo dõi hai loại drift:
+
+- **Drift dữ liệu (hình ảnh):** với mỗi khung được lấy mẫu, ingestion tính độ sáng, độ tương phản và độ nét (phương sai Laplacian), rồi so với 44 khung tham chiếu (`monitoring/drift_reference.json`: 9 khung đếm tay và 35 khung của video giả lập). Kết quả là z-score, tức số độ lệch chuẩn so với tham chiếu. Trung bình 2 phút vượt ±3 trong 1 phút thì bật cảnh báo `ImageDrift`.
+- **Drift model:** server ghi độ tin cậy của mọi xe được đếm. Trên khung tham chiếu, độ tin cậy trung bình là 0,81 với ô tô và 0,56 với xe máy. Giảm hơn 0,10 trong 10 phút thì bật cảnh báo `ConfidenceDrop`.
+
+Khi model được train lại với điều kiện mới (ví dụ ban đêm), chạy lại `python scripts/build_drift_reference.py` để các điều kiện đó không còn bị coi là drift.
+
+**Demo drift:** cho camera 8 tối dần sau 90 giây, giống lúc chạng vạng:
+
+```bash
+DARK_CAMERAS=8 DARK_AFTER_S=90 SAMPLE_INTERVAL_S=5 docker compose -f docker-compose.accelerated.yml up
+```
+
+Chạy thử trên máy ở mục 9.1: độ sáng camera 8 giảm từ khoảng 127 xuống 38 (z ≈ −15 đến −21), và khoảng 3 phút sau khi bắt đầu tối, `ImageDrift` bật cho camera 8 với hai đặc trưng độ sáng và độ tương phản. Bảy camera còn lại giữ |z| dưới 3.
+
+### 11.3. Cảnh báo (`monitoring/prometheus/alerts.yml`)
+
+| Cảnh báo | Điều kiện | Ý nghĩa |
+|---|---|---|
+| `InferenceDown`, `IngestionDown` | Không lấy được `/metrics` trong 1 phút | Service dừng, không có số đếm |
+| `CameraStale` | Camera không có khung mới quá 60 giây | Luồng camera rớt hoặc treo |
+| `SlowBatches` | p95 thời gian một batch > 10 giây trong 5 phút | Server sắp không theo kịp nhịp 15 giây |
+| `FramesDropped`, `FramesFailed` | Có khung bị bỏ (hàng đợi đầy) hoặc mất do gọi lỗi trong 5 phút | Quá tải hoặc lỗi mạng |
+| `ImageDrift` | \|z\| trung bình 2 phút > 3 | Hình ảnh khác xa dữ liệu model đã được kiểm chứng |
+| `ConfidenceDrop` | Độ tin cậy trung bình 10 phút giảm hơn 0,10 | Model kém chắc chắn hơn: drift model |
+
+Khi chạy thử với nhịp 5 giây trên máy 2 nhân (8 luồng camera, Prometheus, Grafana và trình duyệt chụp màn hình dùng chung CPU), hàng đợi có lúc đầy và `FramesDropped` bật đúng. Với nhịp mặc định 15 giây thì không có khung nào bị bỏ.
+
+### 11.4. Kiểm thử
+
+`tests/test_monitoring.py` (10 test) kiểm tra:
+
+- **Đặc trưng ảnh:** đổi đúng chiều khi khung tối hoặc mờ; khung ban ngày thật nằm trong ±3 độ lệch chuẩn, còn khung bị làm tối thì vượt.
+- **Metrics:** gọi lỗi được đếm theo mã gRPC; chỉ xe trong vùng đếm mới đi vào thống kê độ tin cậy; khung mất được tính đúng camera.
+- **Cấu hình:** mọi metric mà cảnh báo và dashboard dùng đều thật sự được code xuất ra, nên đổi tên metric mà quên sửa dashboard sẽ làm test lỗi.
+
+**Lưu ý:** video giả lập `simulator/media/sample_caurong.mp4` đã được dựng lại ngày 15/12. Bản cũ ghép 35 khung có kích thước khác nhau, nên khoảng 80 giây cuối chỉ lặp lại một khung, và phần lớn camera giả lập cho cùng một kết quả. Bản mới đủ 35 khung khác nhau, mỗi khung 4 giây.

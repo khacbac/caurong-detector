@@ -1,0 +1,83 @@
+# Alert rules for the vehicle counter. They show in Prometheus (Alerts tab) and on the
+# Grafana dashboard. Thresholds assume SAMPLE_INTERVAL_S <= 15 and 8 cameras.
+groups:
+  - name: availability
+    rules:
+      - alert: InferenceDown
+        expr: up{job="inference"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "Inference service is not answering /metrics"
+          description: "No vehicle counts can be produced while it is down."
+
+      - alert: IngestionDown
+        expr: up{job="ingestion"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "Ingestion service is not answering /metrics"
+
+      - alert: CameraStale
+        expr: time() - caurong_camera_last_frame_timestamp_seconds > 60
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "Camera {{ $labels.camera }} sent no frame for over a minute"
+          description: "The stream is down or stuck; the ingestion keeps retrying with backoff."
+
+  - name: performance
+    rules:
+      - alert: SlowBatches
+        expr: histogram_quantile(0.95, sum by (le) (rate(caurong_batch_round_trip_seconds_bucket[5m]))) > 10
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "95% of batches take more than 10 s (p95 = {{ $value | humanize }} s)"
+          description: "With a 15 s sampling interval the server is close to falling behind."
+
+      - alert: FramesDropped
+        expr: sum(increase(caurong_frames_dropped_total[5m])) > 0
+        for: 0m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value | humanize }} frames dropped in 5 minutes: the queue to the server is full"
+
+      - alert: FramesFailed
+        expr: sum(increase(caurong_frames_failed_total[5m])) > 0
+        for: 0m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value | humanize }} frames lost in failed DetectBatch calls in 5 minutes"
+
+  - name: drift
+    rules:
+      # The z-score compares each frame with the 44 reference frames (monitoring/drift_reference.json).
+      - alert: ImageDrift
+        expr: abs(avg_over_time(caurong_image_drift_zscore[2m])) > 3
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "Camera {{ $labels.camera }}: {{ $labels.feature }} is {{ $value | humanize }} SD from the reference"
+          description: >-
+            The picture no longer looks like the frames the model was checked on
+            (night, rain, glare, dirty or moved lens). Counts from this camera may be wrong.
+
+      # Mean confidence of counted detections on the 44 reference frames (OpenVINO INT8):
+      # car 0.81, motorbike 0.56. A drop of 0.10 over 10 minutes is flagged.
+      - alert: ConfidenceDrop
+        expr: |
+          (
+            sum by (vehicle_class) (rate(caurong_detection_confidence_sum[10m]))
+            / sum by (vehicle_class) (rate(caurong_detection_confidence_count[10m]))
+          )
+          < on (vehicle_class)
+          (
+            label_replace(vector(0.71), "vehicle_class", "car", "", "")
+            or label_replace(vector(0.46), "vehicle_class", "motorbike", "", "")
+          )
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Mean {{ $labels.vehicle_class }} confidence fell to {{ $value | humanize }}"
+          description: "The model is less sure than on its reference frames: a sign of model drift."

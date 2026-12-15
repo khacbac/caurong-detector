@@ -1,0 +1,14 @@
+{
+  "frames": 44,
+  "source": "9 eval frames + 35 frames of sample_caurong.mp4, 26/08/2026 15:43-17:56",
+  "mean": {
+    "brightness": 130.70144649621213,
+    "contrast": 60.651207783682004,
+    "sharpness": 2695.65408062194
+  },
+  "std": {
+    "brightness": 5.916304087715659,
+    "contrast": 2.7947532130091557,
+    "sharpness": 410.69761060316137
+  }
+}

@@ -14,6 +14,9 @@ protobuf==7.36.1
 opencv-python-headless>=4.10
 numpy>=1.26
 
+# Monitoring (Prometheus metrics of both services)
+prometheus-client==0.26.0
+
 # Lab 2: accelerated runtimes (inference)
 openvino==2026.5.1
 onnxruntime==1.29.0

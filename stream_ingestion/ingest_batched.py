@@ -31,6 +31,9 @@ MAX_WAIT_MS             1000                                   Longest a frame w
 QUEUE_SIZE              32                                     Frames buffered before dropping
 OUTPUT_CSV              output/counts_batched.csv              One row per analysed frame
 MAX_FRAMES              0                                      Stop after N frames (0 = never)
+METRICS_PORT            9102                                   Prometheus endpoint (0 = off)
+DRIFT_REFERENCE         monitoring/drift_reference.json        Reference for the image drift
+                                                               z-scores (missing file: features only)
 ======================  =====================================  ====================================
 
 Run with ``python -m stream_ingestion.ingest_batched``.
@@ -51,8 +54,12 @@ from pathlib import Path
 
 import cv2
 import grpc
+import numpy as np
+from prometheus_client import start_http_server
 
 from protos import detector_pb2, detector_pb2_grpc
+from stream_ingestion import metrics
+from stream_ingestion.drift import DriftReference, image_features
 from stream_ingestion.ingest import backoff_delays, encode_frame
 
 LOG = logging.getLogger("stream_ingestion.batched")
@@ -90,6 +97,8 @@ class BatchConfig:
     reconnect_initial_s: float = 1.0
     reconnect_max_s: float = 30.0
     max_reconnects: int = 0
+    metrics_port: int = 0
+    drift_reference: str = ""
 
 
 @dataclass
@@ -133,11 +142,24 @@ class CameraReader(threading.Thread):
         frames: queue.Queue,
         stats: Stats,
         stop: threading.Event,
+        reference: DriftReference | None = None,
     ) -> None:
-        """Keep references to the shared queue, counters and stop flag."""
+        """Keep references to the shared queue, counters, stop flag and drift reference."""
         super().__init__(name=f"reader-{camera_id}", daemon=True)
         self.camera_id, self.source, self.config = camera_id, source, config
         self.frames, self.stats, self.stop = frames, stats, stop
+        self.reference = reference
+
+    def _observe(self, frame: np.ndarray, now: float) -> None:
+        """Export the frame's time and image features, and their drift from the reference."""
+        metrics.FRAMES_SAMPLED.labels(self.camera_id).inc()
+        metrics.LAST_FRAME.labels(self.camera_id).set(now)
+        features = image_features(frame)
+        for name, value in features.items():
+            metrics.IMAGE_FEATURE.labels(self.camera_id, name).set(value)
+        if self.reference is not None:
+            for name, z in self.reference.zscores(features).items():
+                metrics.DRIFT_ZSCORE.labels(self.camera_id, name).set(z)
 
     def _open(self) -> cv2.VideoCapture | None:
         """Open the stream, retrying with exponential backoff."""
@@ -151,6 +173,7 @@ class CameraReader(threading.Thread):
             capture.release()
             attempts += 1
             self.stats.add(reconnects=1)
+            metrics.RECONNECTS.labels(self.camera_id).inc()
             if self.config.max_reconnects and attempts >= self.config.max_reconnects:
                 LOG.error("%s: giving up on %s", self.camera_id, self.source)
                 return None
@@ -182,6 +205,7 @@ class CameraReader(threading.Thread):
                 if not ok or frame is None:
                     continue
                 last_tick = tick
+                self._observe(frame, now)
                 frame_id += 1
                 item = QueuedFrame(
                     camera_id=self.camera_id,
@@ -194,6 +218,7 @@ class CameraReader(threading.Thread):
                     self.frames.put_nowait(item)
                     self.stats.add(sampled=1)
                 except queue.Full:
+                    metrics.FRAMES_DROPPED.labels(self.camera_id).inc()
                     self.stats.add(sampled=1, dropped=1)
                     LOG.warning("%s: queue full, frame %d dropped", self.camera_id, frame_id)
             capture.release()
@@ -234,8 +259,12 @@ class BatchedIngestor:
             config.inference_addr, options=[("grpc.max_send_message_length", 64 * 1024 * 1024)]
         )
         self.stub = detector_pb2_grpc.VehicleDetectorStub(self.channel)
+        reference = None
+        if config.drift_reference and Path(config.drift_reference).exists():
+            reference = DriftReference.load(config.drift_reference)
+            LOG.info("drift reference: %d frames from %s", reference.frames, reference.source)
         self.readers = [
-            CameraReader(f"cam{i}", source, config, self.frames, self.stats, self.stop)
+            CameraReader(f"cam{i}", source, config, self.frames, self.stats, self.stop, reference)
             for i, source in enumerate(config.sources, start=1)
         ]
 
@@ -256,6 +285,8 @@ class BatchedIngestor:
             return self.stub.DetectBatch(request, timeout=self.config.rpc_timeout_s)
         except grpc.RpcError as error:
             self.stats.add(failed=len(batch))
+            for item in batch:
+                metrics.FRAMES_FAILED.labels(item.camera_id).inc()
             LOG.warning("batch of %d frames failed: %s %s", len(batch), error.code().name, error.details())
             return None
 
@@ -274,6 +305,7 @@ class BatchedIngestor:
                 if not any(reader.is_alive() for reader in self.readers) and self.frames.empty():
                     break
                 batch = collect_batch(self.frames, self.config.batch_size, self.config.max_wait_ms, self.stop)
+                metrics.QUEUE_FRAMES.set(self.frames.qsize())
                 if not batch:
                     continue
                 sent_at = time.perf_counter()
@@ -282,8 +314,15 @@ class BatchedIngestor:
                     continue
                 round_trip_ms = (time.perf_counter() - sent_at) * 1000
                 self.stats.add(sent=len(batch), batches=1)
+                metrics.BATCH_FRAMES.observe(len(batch))
+                metrics.ROUND_TRIP.observe(round_trip_ms / 1000)
                 for item, result in zip(batch, reply.results, strict=True):
                     counts = dict(result.roi_counts)
+                    metrics.QUEUE_WAIT.observe(sent_at - item.queued_at)
+                    if not result.error:
+                        metrics.FRAMES_SENT.labels(item.camera_id).inc()
+                        for name in ("car", "motorbike", "bus", "truck"):
+                            metrics.VEHICLES.labels(item.camera_id, name).set(counts.get(name, 0))
                     writer.writerow(
                         {
                             "captured_at": time.strftime(
@@ -334,6 +373,10 @@ def parse_args() -> BatchConfig:
     parser.add_argument("--queue-size", type=int, default=int(env.get("QUEUE_SIZE", 32)))
     parser.add_argument("--output", default=env.get("OUTPUT_CSV", "output/counts_batched.csv"))
     parser.add_argument("--max-frames", type=int, default=int(env.get("MAX_FRAMES", 0)))
+    parser.add_argument("--metrics-port", type=int, default=int(env.get("METRICS_PORT", 9102)))
+    parser.add_argument(
+        "--drift-reference", default=env.get("DRIFT_REFERENCE", "monitoring/drift_reference.json")
+    )
     args = parser.parse_args()
     sources = [url.strip() for url in args.camera_urls.split(",") if url.strip()]
     if not sources:
@@ -347,6 +390,8 @@ def parse_args() -> BatchConfig:
         queue_size=args.queue_size,
         output_csv=args.output,
         max_frames=args.max_frames,
+        metrics_port=args.metrics_port,
+        drift_reference=args.drift_reference,
     )
 
 
@@ -358,7 +403,11 @@ def main() -> None:
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())
-    ingestor = BatchedIngestor(parse_args(), stop)
+    config = parse_args()
+    if config.metrics_port:
+        start_http_server(config.metrics_port)
+        LOG.info("Prometheus metrics on port %d", config.metrics_port)
+    ingestor = BatchedIngestor(config, stop)
     ingestor.run()
     s = ingestor.stats
     LOG.info(

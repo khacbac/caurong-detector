@@ -14,7 +14,8 @@ Batch validation:
 
 Environment: ``ENGINE`` (``auto`` or a runtime name), ``MODELS_DIR``,
 ``MAX_BATCH_FRAMES`` (8), ``CLASS_CONFIDENCE``, ``GRPC_PORT`` (50051),
-``GRPC_MAX_WORKERS`` (4), ``MAX_MESSAGE_MB`` (64).
+``GRPC_MAX_WORKERS`` (4), ``MAX_MESSAGE_MB`` (64), ``METRICS_PORT`` (9101; 0 turns
+the Prometheus endpoint off, see ``inference_service/metrics.py``).
 
 Run with ``python -m inference_service.server_accelerated``.
 """
@@ -29,7 +30,9 @@ import time
 from concurrent import futures
 
 import grpc
+from prometheus_client import start_http_server
 
+from inference_service import metrics
 from inference_service.detector import CLASS_NAMES, InvalidImageError, decode_image
 from inference_service.detector_accelerated import AcceleratedVehicleDetector, from_environment
 from inference_service.server import VehicleDetectorServicer
@@ -64,6 +67,12 @@ class AcceleratedServicer(VehicleDetectorServicer):
         self, request: detector_pb2.DetectBatchRequest, context: grpc.ServicerContext
     ) -> detector_pb2.DetectBatchResponse:
         """Validate the batch, decode every frame and run the valid ones together."""
+        with metrics.track("DetectBatch", context):
+            return self._detect_batch(request, context)
+
+    def _detect_batch(
+        self, request: detector_pb2.DetectBatchRequest, context: grpc.ServicerContext
+    ) -> detector_pb2.DetectBatchResponse:
         frames = list(request.frames)
         if not frames:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, "empty batch")
@@ -74,6 +83,7 @@ class AcceleratedServicer(VehicleDetectorServicer):
             )
         if not 0.0 <= request.confidence < 1.0:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, "confidence must be in [0, 1)")
+        metrics.BATCH_FRAMES.observe(len(frames))
 
         reply = detector_pb2.DetectBatchResponse(engine=self.detector.engine.name)
         images, slots = [], []
@@ -84,6 +94,7 @@ class AcceleratedServicer(VehicleDetectorServicer):
                 slots.append(item)
             except InvalidImageError as error:
                 item.error = str(error)
+                metrics.FRAMES.labels("invalid").inc()
                 LOG.warning("batch frame %s/%s rejected: %s", frame.camera_id, frame.frame_id, error)
 
         if images:
@@ -97,6 +108,8 @@ class AcceleratedServicer(VehicleDetectorServicer):
             reply.batch_inference_ms = (time.perf_counter() - start) * 1000
             for item, result in zip(slots, results, strict=True):
                 _fill_response(item, result)
+            metrics.FRAMES.labels("ok").inc(len(images))
+            metrics.observe_detections(results)
         reply.frames_processed = len(images)
         LOG.info(
             "batch of %d frames (%d valid) on %s in %.0f ms",
@@ -142,6 +155,11 @@ def main() -> None:
     )
     port = int(os.getenv("GRPC_PORT", "50051"))
     detector = from_environment()
+    metrics.MODEL.info({"engine": detector.engine.name, "path": str(detector.engine.path)})
+    metrics_port = int(os.getenv("METRICS_PORT", "9101"))
+    if metrics_port:
+        start_http_server(metrics_port)
+        LOG.info("Prometheus metrics on port %d", metrics_port)
     server = build_server(
         detector, port, int(os.getenv("GRPC_MAX_WORKERS", "4")), int(os.getenv("MAX_MESSAGE_MB", "64"))
     )
