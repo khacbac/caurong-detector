@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đếm xe trực tiếp – Nút giao Tây Cầu Rồng</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700&family=Inter:wght@400;600&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
+<style>
+  :root {
+    --navy: #13203A; --panel: #1C2C4C; --line: #2E4068; --text: #F3F1EA; --muted: #B9C3D8;
+    --orange: #F2A25A; --green: #6CCB7A; --red: #FF7A6E; --yellow: #F5C451;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--navy); color: var(--text); font: 15px/1.45 Inter, Arial, sans-serif; }
+  h1, h2 { font-family: 'Be Vietnam Pro', Arial, sans-serif; margin: 0; }
+  header { display: flex; align-items: center; gap: 24px; padding: 18px 28px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 22px; }
+  .eyebrow { color: var(--orange); font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+  .chips { display: flex; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+  .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; color: var(--muted); }
+  .chip b { color: var(--text); }
+  #alert { display: none; margin: 16px 28px 0; padding: 12px 18px; border-radius: 10px; background: #5A1F1F; border: 1px solid var(--red); color: #FFE3DF; font-weight: 600; }
+  main { padding: 16px 28px 28px; display: grid; grid-template-columns: 3fr 2fr; gap: 20px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .panel-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+  .panel-head h2 { font-size: 17px; }
+  .live-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); display: inline-block; animation: blink 1.4s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .media { position: relative; width: 100%; aspect-ratio: 1290 / 725; background: #0B1426; border-radius: 10px; overflow: hidden; }
+  .media video, .media img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .media .placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+  .counts { display: flex; gap: 22px; margin-top: 12px; flex-wrap: wrap; }
+  .count .n { font-family: 'Be Vietnam Pro', Arial, sans-serif; font-size: 34px; font-weight: 700; line-height: 1; }
+  .count .l { color: var(--muted); font-size: 13px; }
+  .car { color: var(--green); } .motorbike { color: var(--red); } .zone { color: var(--yellow); }
+  .meta { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .status-ok { color: var(--green); } .status-bad { color: var(--red); font-weight: 600; }
+  .grid { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .tile { background: var(--panel); border: 2px solid var(--line); border-radius: 12px; padding: 8px; cursor: pointer; }
+  .tile.selected { border-color: var(--orange); }
+  .tile.alert { border-color: var(--red); box-shadow: 0 0 0 2px #FF7A6E55; }
+  .tile .row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; gap: 8px; }
+  .tile .name { font-weight: 600; }
+  .tile .small { color: var(--muted); font-size: 12px; }
+  .legend { color: var(--muted); font-size: 13px; }
+  footer { padding: 0 28px 24px; color: var(--muted); font-size: 12px; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } .grid { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="eyebrow">DDM501.22 · Nhóm ABNQ</div>
+    <h1>Đếm xe trực tiếp · Nút giao Tây Cầu Rồng</h1>
+  </div>
+  <div class="chips">
+    <span class="chip">Camera: <b id="chip-cams">–</b></span>
+    <span class="chip">Xe trong vùng đếm, 8 camera: <b id="chip-total">–</b></span>
+    <span class="chip">Model: <b>YOLO26s · OpenVINO INT8</b></span>
+    <span class="chip">Cập nhật: <b id="chip-time">–</b></span>
+  </div>
+</header>
+<div id="alert"></div>
+<main>
+  <section class="panel">
+    <div class="panel-head"><span class="live-dot"></span><h2 id="live-title">Trực tiếp</h2><span class="legend">luồng camera đang phát</span></div>
+    <div class="media"><video id="live" muted autoplay playsinline></video><div class="placeholder" id="live-ph">Đang kết nối luồng camera…</div></div>
+    <div class="meta">Hệ thống lấy một khung mỗi 15 giây từ mỗi camera, gom 8 khung thành một lô và gửi cho model.</div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Khung vừa phân tích</h2><span class="legend" id="analysed-age"></span></div>
+    <div class="media"><img id="analysed" alt="Khung hình vừa phân tích với các xe được phát hiện"><div class="placeholder" id="analysed-ph">Chờ lần phân tích đầu tiên…</div></div>
+    <div class="counts">
+      <div class="count"><div class="n car" id="n-car">–</div><div class="l">ô tô trong vùng đếm</div></div>
+      <div class="count"><div class="n motorbike" id="n-moto">–</div><div class="l">xe máy trong vùng đếm</div></div>
+      <div class="count"><div class="n" id="n-drift">–</div><div class="l">drift hình ảnh |z| (ngưỡng 3)</div></div>
+    </div>
+    <div class="meta"><span class="car">■</span> ô tô &nbsp; <span class="motorbike">■</span> xe máy &nbsp; <span class="zone">■</span> vùng đếm &nbsp;·&nbsp; khung đậm: xe nằm trong vùng đếm</div>
+    <div class="meta" id="drift-status"></div>
+  </section>
+  <section class="grid" id="grid"></section>
+</main>
+<footer>Luồng camera là video thật của camera Tây Cầu Rồng (0511.vn) được phát lại như một camera IP qua RTSP; đổi sang camera thật chỉ cần thay địa chỉ RTSP. Khung hình chỉ nằm trong bộ nhớ, không được lưu.</footer>
+<script>
+const FEATURE_VI = { brightness: "độ sáng", contrast: "độ tương phản", sharpness: "độ nét", noise: "độ nhiễu" };
+let selected = "cam1", hls = null, lastFrame = {};
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => (Math.round(n * 10) / 10).toLocaleString("vi-VN");
+
+function playLive(camera) {
+  const video = $("live"), src = `hls/${camera}/index.m3u8`;
+  $("live-title").textContent = `Trực tiếp · ${camera}`;
+  $("live-ph").style.display = "grid";
+  if (hls) { hls.destroy(); hls = null; }
+  if (window.Hls && Hls.isSupported()) {
+    hls = new Hls({ liveSyncDurationCount: 2, manifestLoadingMaxRetry: 30, manifestLoadingRetryDelay: 2000 });
+    hls.loadSource(src);
+    hls.attachMedia(video);
+  } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+    video.src = src;
+  }
+  video.onplaying = () => { $("live-ph").style.display = "none"; };
+  video.play().catch(() => {});
+}
+
+function select(camera) {
+  selected = camera;
+  playLive(camera);
+  refresh();
+}
+
+function tile(cam) {
+  const el = document.createElement("div");
+  el.className = "tile";
+  el.id = `tile-${cam.camera}`;
+  el.innerHTML = `<div class="media"><img alt="Khung vừa phân tích của ${cam.camera}"><div class="placeholder">Chờ khung đầu tiên…</div></div>
+    <div class="row"><span class="name">${cam.camera}</span><span><b class="car"></b> ô tô · <b class="motorbike"></b> xe máy</span></div>
+    <div class="row small"><span class="age"></span><span class="drift"></span></div>`;
+  el.onclick = () => select(cam.camera);
+  $("grid").appendChild(el);
+  return el;
+}
+
+async function refresh() {
+  let state;
+  try { state = await (await fetch("api/state", { cache: "no-store" })).json(); } catch (e) { return; }
+  const cams = state.cameras;
+  $("chip-cams").textContent = cams.filter((c) => c.has_frame).length + "/" + cams.length + " đang gửi";
+  $("chip-total").textContent = cams.reduce((s, c) => s + c.total, 0);
+  $("chip-time").textContent = new Date(state.now * 1000).toLocaleTimeString("vi-VN");
+  const alerts = cams.filter((c) => c.drift_alert);
+  $("alert").style.display = alerts.length ? "block" : "none";
+  $("alert").textContent = alerts.map((c) =>
+    `⚠ Cảnh báo ${c.camera}: hình ảnh bất thường (${FEATURE_VI[c.drift_feature] || c.drift_feature} lệch ${fmt(c.drift_max)} độ lệch chuẩn so với dữ liệu tham chiếu). Số đếm của camera này không còn tin cậy.`
+  ).join("  ");
+  for (const cam of cams) {
+    const el = $(`tile-${cam.camera}`) || tile(cam);
+    el.classList.toggle("selected", cam.camera === selected);
+    el.classList.toggle("alert", cam.drift_alert);
+    el.querySelector(".car").textContent = cam.counts.car ?? 0;
+    el.querySelector(".motorbike").textContent = cam.counts.motorbike ?? 0;
+    el.querySelector(".age").textContent = cam.analysed_at ? `phân tích ${Math.max(0, Math.round(state.now - cam.analysed_at))} giây trước` : "chưa có khung";
+    el.querySelector(".drift").innerHTML = cam.drift_alert ? `<span class="status-bad">drift ${fmt(cam.drift_max)}</span>` : `<span class="status-ok">ảnh bình thường</span>`;
+    if (cam.has_frame && lastFrame[cam.camera] !== cam.analysed_at) {
+      lastFrame[cam.camera] = cam.analysed_at;
+      const img = el.querySelector("img");
+      img.onload = () => { el.querySelector(".placeholder").style.display = "none"; };
+      img.src = `frame/${cam.camera}.jpg?t=${cam.analysed_at}`;
+      if (cam.camera === selected) $("analysed").src = img.src;
+    }
+    if (cam.camera === selected) {
+      $("n-car").textContent = cam.counts.car ?? 0;
+      $("n-moto").textContent = cam.counts.motorbike ?? 0;
+      $("n-drift").textContent = cam.drift_max ? fmt(cam.drift_max) : "–";
+      $("n-drift").className = "n " + (cam.drift_alert ? "status-bad" : "status-ok");
+      $("analysed-age").textContent = cam.analysed_at ? `${Math.max(0, Math.round(state.now - cam.analysed_at))} giây trước` : "";
+      $("drift-status").innerHTML = cam.drift_alert
+        ? `<span class="status-bad">Hình ảnh bất thường: ${FEATURE_VI[cam.drift_feature] || cam.drift_feature} vượt ngưỡng.</span>`
+        : `<span class="status-ok">Hình ảnh giống dữ liệu model đã được kiểm định.</span>`;
+      if (cam.has_frame) {
+        const want = `frame/${cam.camera}.jpg?t=${cam.analysed_at}`;
+        if (!$("analysed").src.endsWith(want)) $("analysed").src = want;
+      }
+    }
+  }
+}
+
+$("analysed").onload = () => { $("analysed-ph").style.display = "none"; };
+select(selected);
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

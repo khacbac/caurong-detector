@@ -1,0 +1,22 @@
+{
+  // GitHub Codespaces: the whole demo runs in the cloud, nothing to install on the presentation laptop.
+  // Open: repo page > Code > Codespaces > Create codespace on main. The stack starts by itself
+  // (demo/start.sh); the first start builds the images and takes several minutes.
+  "name": "caurong-detector demo",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "hostRequirements": { "cpus": 2, "memory": "8gb" },
+  "forwardPorts": [8080, 3000, 5000, 9090],
+  "portsAttributes": {
+    "8080": { "label": "Trang xem truc tiep", "onAutoForward": "openBrowser" },
+    "3000": { "label": "Grafana" },
+    "5000": { "label": "MLflow" },
+    "9090": { "label": "Prometheus" }
+  },
+  "postStartCommand": "bash demo/start.sh 2>&1 | tee /tmp/demo-start.log",
+  "customizations": {
+    "codespaces": { "openFiles": ["docs/DEMO_SCRIPT.md"] }
+  }
+}

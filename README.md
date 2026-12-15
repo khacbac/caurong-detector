@@ -65,7 +65,8 @@ caurong-detector/
 ├── runs/train/caurong_ft_val/    # Kiểm định cuối trên tập val
 ├── runs/benchmark/               # Lab 2: benchmark.csv, benchmark.md, fps_vs_batch.png
 ├── runs/video_2h/                # Số đếm 481 khung của video 2 giờ, ảnh kiểm tra khung 17
-├── simulator/media/sample_caurong.mp4   # Video 140 s ghép từ 35 khung hình thật của camera
+├── simulator/media/sample_caurong.mp4   # Video 140 s ghép từ 35 khung hình thật của camera (Lab 1)
+├── simulator/media/caurong_live.mp4     # 5 phút video thật của camera, 720p 15 fps, phát lại như 8 camera live
 ├── simulator/publish_cameras.sh  # Lab 2: phát 8 luồng RTSP cam1..cam8 từ video
 ├── scripts/evaluate_counts.py    # So số đếm của model với đếm tay
 ├── scripts/benchmark.py          # Lab 2: latency/FPS theo batch size và runtime
@@ -87,6 +88,9 @@ caurong-detector/
 ├── monitoring/                   # Prometheus (scrape, cảnh báo), Grafana (dashboard), drift_reference.json
 ├── inference_service/metrics.py  # Metrics của inference: độ trễ, batch, độ tin cậy, engine
 ├── stream_ingestion/metrics.py   # Metrics của ingestion: số xe theo camera, khung bỏ/lỗi, hàng đợi, drift
+├── stream_ingestion/viewer.py    # Trang xem trực tiếp: video camera, khung vừa phân tích có box, số đếm, drift
+├── demo/                         # start.sh, incident.sh, reset.sh và dữ liệu MLflow rút gọn cho demo
+├── .devcontainer/                # GitHub Codespaces: mở codespace là cả hệ thống tự chạy
 ├── stream_ingestion/drift.py     # Độ sáng, độ tương phản, độ nét của khung và z-score so với tham chiếu
 ├── scripts/build_drift_reference.py  # Tạo monitoring/drift_reference.json từ 44 khung tham chiếu
 ├── responsible_ai/               # Đánh giá công bằng, độ bền theo điều kiện ảnh, EigenCAM
@@ -236,7 +240,7 @@ Ngưỡng 0,45 cho ô tô được chọn trên chính 9 khung hình này, nên 
 ## 7. Test
 
 ```bash
-pytest                       # 79 test: 16 Lab 1, 13 Lab 2, 13 unit, 10 monitoring, 12 Responsible AI, 15 pipeline
+pytest                       # 84 test: 16 Lab 1, 13 Lab 2, 13 unit, 10 monitoring, 12 Responsible AI, 15 pipeline, 5 viewer
 pytest --cov                 # kèm coverage của inference_service và stream_ingestion (ngưỡng 80%, hiện 90%)
 pytest tests/test_grpc.py --grpc-fake-server   # Lab 1 qua server giả lập trong tiến trình (1 test cần cổng thật bị bỏ qua)
 ruff check . && ruff format --check .
@@ -521,3 +525,24 @@ python -m pipeline.report                             # cập nhật bảng tron
 Kết quả hiện tại: 6 version, chỉ v4 (`retrain-60ep`, model đang dùng) qua cổng. Train lại cùng cấu hình với seed 1 và seed 2 đều bị chặn (r xe máy 0,78 và 0,84; MAE 15,6 và 13,1 so với 10,7): với 24 ảnh train, dao động do ngẫu nhiên lớn, nên cổng kiểm định giữ cho model đang chạy không bị thay bằng một bản tệ hơn. Bước cải thiện có giá trị nhất là thêm dữ liệu gán nhãn.
 
 ![Registry MLflow](docs/images/mlflow_registry.png)
+
+## 14. Live demo trên GitHub Codespaces
+
+Cả hệ thống chạy được trên cloud, miễn phí với tài khoản GitHub cá nhân: trên trang repo chọn **Code → Codespaces → Create codespace on main**. Codespace tự chạy `demo/start.sh`:
+
+- 8 camera phát lại **5 phút video thật** của camera Tây Cầu Rồng theo tốc độ thực qua RTSP, mỗi camera lệch nhau 37 giây;
+- ingestion, inference OpenVINO INT8, Prometheus, Grafana như mục 9 và 11;
+- MLflow với toàn bộ lịch sử thí nghiệm và registry (6 version, v4 `@champion`), khôi phục từ `demo/mlflow-demo-data.tgz` (không kèm file trọng số; hệ thống chạy model trong `models/accelerated/`).
+
+| Cổng | Nội dung |
+|---|---|
+| 8080 | Trang xem trực tiếp: luồng camera đang phát, khung vừa phân tích với box và vùng đếm, số xe, drift của từng camera |
+| 3000 | Grafana |
+| 5000 | MLflow |
+| 9090 | Prometheus |
+
+Giả lập sự cố camera trong lúc demo: `bash demo/incident.sh` (camera 8 tối dần sau 20 giây; trang xem trực tiếp báo ở lần phân tích kế tiếp, cảnh báo `ImageDrift` của Grafana bật sau khoảng 2–3 phút); trở lại bình thường: `bash demo/reset.sh`. Trên máy riêng có Docker: `bash demo/start.sh`. Kịch bản đầy đủ: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+
+Trang xem trực tiếp chỉ giữ khung hình trong bộ nhớ (mỗi camera một khung, thay ở mỗi lần phân tích), không ghi ra đĩa.
+
+![Trang xem trực tiếp](docs/images/live_viewer.png)

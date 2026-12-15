@@ -5,12 +5,17 @@
 #   tail -f output/counts_batched.csv
 #   Grafana    http://localhost:3000   (dashboard "Cầu Rồng – Giám sát hệ thống đếm xe")
 #   Prometheus http://localhost:9090   (Alerts tab)
+#   Viewer     http://localhost:8080   (live video of each camera next to the frame the model analysed)
 # Drift demo: DARK_CAMERAS=8 DARK_AFTER_S=120 docker compose -f docker-compose.accelerated.yml up
 name: caurong-detector-lab2
 
 services:
   rtsp-server:
     image: bluenviron/mediamtx:1.22.1
+    environment:
+      # HLS output (port 8888) feeds the viewer's live video; plain fMP4 HLS, ready as soon as a camera publishes.
+      MTX_HLSVARIANT: fmp4
+      MTX_HLSALWAYSREMUX: "yes"
     networks: [backend]
     restart: unless-stopped
 
@@ -21,10 +26,20 @@ services:
     environment:
       RTSP_SERVER: rtsp://rtsp-server:8554
       NUM_CAMERAS: "8"
+      # 5 minutes of real footage from the Tay Cau Rong camera (26/08/2026, about 17:13-17:18), each camera 37 s apart.
+      VIDEO: /media/caurong_live.mp4
+      OFFSET_S: "37"
       DARK_CAMERAS: "${DARK_CAMERAS:-}"
       DARK_AFTER_S: "${DARK_AFTER_S:-120}"
       DARK_LEVEL: "${DARK_LEVEL:--0.35}"
     depends_on: [rtsp-server]
+    # Healthy once every camera is publishing, so the ingestion never connects to a stream not there yet.
+    healthcheck:
+      test: ["CMD-SHELL", "for i in $(seq 1 $$NUM_CAMERAS); do ffprobe -v quiet -rtsp_transport tcp -timeout 5000000 -i rtsp://rtsp-server:8554/cam$$i || exit 1; done"]
+      interval: 10s
+      timeout: 60s
+      start_period: 20s
+      retries: 12
     networks: [backend]
     restart: unless-stopped
 
@@ -53,12 +68,16 @@ services:
       OUTPUT_CSV: /app/output/counts_batched.csv
       METRICS_PORT: "9102"
       DRIFT_REFERENCE: /app/monitoring/drift_reference.json
+      VIEWER_PORT: "8080"
+      HLS_UPSTREAM: http://rtsp-server:8888
     volumes:
       - ./output:/app/output
+    ports: ["127.0.0.1:8080:8080"]
     depends_on:
       inference: { condition: service_healthy }
-      cameras: { condition: service_started }
-    networks: [backend]
+      cameras: { condition: service_healthy }
+    # backend reaches the cameras and the model; monitoring publishes the viewer to the browser.
+    networks: [backend, monitoring]
     restart: unless-stopped
 
   prometheus:

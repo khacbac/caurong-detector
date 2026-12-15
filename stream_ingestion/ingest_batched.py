@@ -34,6 +34,10 @@ MAX_FRAMES              0                                      Stop after N fram
 METRICS_PORT            9102                                   Prometheus endpoint (0 = off)
 DRIFT_REFERENCE         monitoring/drift_reference.json        Reference for the image drift
                                                                z-scores (missing file: features only)
+VIEWER_PORT             0                                      Live viewer page (0 = off), see
+                                                               ``stream_ingestion.viewer``
+HLS_UPSTREAM            (empty)                                Cameras' HLS output for the viewer,
+                                                               e.g. http://rtsp-server:8888
 ======================  =====================================  ====================================
 
 Run with ``python -m stream_ingestion.ingest_batched``.
@@ -58,9 +62,10 @@ import numpy as np
 from prometheus_client import start_http_server
 
 from protos import detector_pb2, detector_pb2_grpc
-from stream_ingestion import metrics
+from stream_ingestion import metrics, viewer
 from stream_ingestion.drift import DriftReference, image_features
 from stream_ingestion.ingest import backoff_delays, encode_frame
+from stream_ingestion.viewer import LiveBoard
 
 LOG = logging.getLogger("stream_ingestion.batched")
 CSV_FIELDS = [
@@ -99,6 +104,8 @@ class BatchConfig:
     max_reconnects: int = 0
     metrics_port: int = 0
     drift_reference: str = ""
+    viewer_port: int = 0
+    hls_upstream: str = ""
 
 
 @dataclass
@@ -143,12 +150,14 @@ class CameraReader(threading.Thread):
         stats: Stats,
         stop: threading.Event,
         reference: DriftReference | None = None,
+        board: LiveBoard | None = None,
     ) -> None:
-        """Keep references to the shared queue, counters, stop flag and drift reference."""
+        """Keep references to the shared queue, counters, stop flag, drift reference and viewer board."""
         super().__init__(name=f"reader-{camera_id}", daemon=True)
         self.camera_id, self.source, self.config = camera_id, source, config
         self.frames, self.stats, self.stop = frames, stats, stop
         self.reference = reference
+        self.board = board
 
     def _observe(self, frame: np.ndarray, now: float) -> None:
         """Export the frame's time and image features, and their drift from the reference."""
@@ -158,8 +167,11 @@ class CameraReader(threading.Thread):
         for name, value in features.items():
             metrics.IMAGE_FEATURE.labels(self.camera_id, name).set(value)
         if self.reference is not None:
-            for name, z in self.reference.zscores(features).items():
+            zscores = self.reference.zscores(features)
+            for name, z in zscores.items():
                 metrics.DRIFT_ZSCORE.labels(self.camera_id, name).set(z)
+            if self.board is not None:
+                self.board.observe_drift(self.camera_id, zscores)
 
     def _open(self) -> cv2.VideoCapture | None:
         """Open the stream, retrying with exponential backoff."""
@@ -249,9 +261,12 @@ def collect_batch(frames: queue.Queue, batch_size: int, max_wait_ms: float, stop
 class BatchedIngestor:
     """Runs the camera readers and the batcher until stopped or ``max_frames`` is reached."""
 
-    def __init__(self, config: BatchConfig, stop: threading.Event | None = None) -> None:
+    def __init__(
+        self, config: BatchConfig, stop: threading.Event | None = None, board: LiveBoard | None = None
+    ) -> None:
         """Create the queue, the gRPC stub and one reader per source."""
         self.config = config
+        self.board = board
         self.stop = stop or threading.Event()
         self.stats = Stats()
         self.frames: queue.Queue = queue.Queue(maxsize=config.queue_size)
@@ -264,7 +279,7 @@ class BatchedIngestor:
             reference = DriftReference.load(config.drift_reference)
             LOG.info("drift reference: %d frames from %s", reference.frames, reference.source)
         self.readers = [
-            CameraReader(f"cam{i}", source, config, self.frames, self.stats, self.stop, reference)
+            CameraReader(f"cam{i}", source, config, self.frames, self.stats, self.stop, reference, board)
             for i, source in enumerate(config.sources, start=1)
         ]
 
@@ -319,6 +334,8 @@ class BatchedIngestor:
                 for item, result in zip(batch, reply.results, strict=True):
                     counts = dict(result.roi_counts)
                     metrics.QUEUE_WAIT.observe(sent_at - item.queued_at)
+                    if self.board is not None:
+                        self.board.update(item.camera_id, item.jpeg, item.captured_at, result)
                     if not result.error:
                         metrics.FRAMES_SENT.labels(item.camera_id).inc()
                         for name in ("car", "motorbike", "bus", "truck"):
@@ -377,6 +394,8 @@ def parse_args() -> BatchConfig:
     parser.add_argument(
         "--drift-reference", default=env.get("DRIFT_REFERENCE", "monitoring/drift_reference.json")
     )
+    parser.add_argument("--viewer-port", type=int, default=int(env.get("VIEWER_PORT", 0)))
+    parser.add_argument("--hls-upstream", default=env.get("HLS_UPSTREAM", ""))
     args = parser.parse_args()
     sources = [url.strip() for url in args.camera_urls.split(",") if url.strip()]
     if not sources:
@@ -392,6 +411,8 @@ def parse_args() -> BatchConfig:
         max_frames=args.max_frames,
         metrics_port=args.metrics_port,
         drift_reference=args.drift_reference,
+        viewer_port=args.viewer_port,
+        hls_upstream=args.hls_upstream,
     )
 
 
@@ -407,7 +428,11 @@ def main() -> None:
     if config.metrics_port:
         start_http_server(config.metrics_port)
         LOG.info("Prometheus metrics on port %d", config.metrics_port)
-    ingestor = BatchedIngestor(config, stop)
+    board = None
+    if config.viewer_port:
+        board = LiveBoard([f"cam{i}" for i in range(1, len(config.sources) + 1)])
+        viewer.serve(board, config.viewer_port, config.hls_upstream)
+    ingestor = BatchedIngestor(config, stop, board)
     ingestor.run()
     s = ingestor.stats
     LOG.info(
