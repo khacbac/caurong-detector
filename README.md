@@ -5,7 +5,7 @@
 **Môn:** DDM501.22 – AI trong sản xuất: DevOps, DataOps, MLOps · **Lab 1:** Custom Computer Vision Object Detection with YOLO26 · **Lab 2:** Production Inference Acceleration and Batch Processing (mục 9) · **Chạy lại video 2 giờ:** mục 10 · **Monitoring:** mục 11 · **Responsible AI:** mục 12, [MODEL_CARD.md](MODEL_CARD.md)
 **Nhóm ABNQ:** Hồ Khắc Bắc · Đặng Thành Nhân · Lê Trọng Quang · Nguyễn Việt Anh
 
-Hệ thống phát hiện và đếm **ô tô, xe máy, xe buýt, xe tải** trong vùng nút giao của camera giao thông Tây Cầu Rồng (Đà Nẵng). Model hiện tại đếm tốt ô tô và xe máy, nhưng gộp xe buýt và xe tải vào ô tô (xem mục 10). Kiến trúc tách thành hai microservice như đề Lab 1:
+Hệ thống phát hiện và đếm **ô tô, xe máy, xe buýt, xe tải** trong vùng nút giao của camera giao thông Tây Cầu Rồng (Đà Nẵng). Model hiện tại đếm tốt ô tô và xe máy, nhưng gộp xe buýt và xe tải vào ô tô (xem mục 10). Định nghĩa bài toán, mục tiêu và yêu cầu ở [docs/PROBLEM_DEFINITION.md](docs/PROBLEM_DEFINITION.md); kiến trúc tổng thể và các quyết định thiết kế kèm đánh đổi ở [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md). Kiến trúc tách thành hai microservice như đề Lab 1:
 
 - **StreamIngestion:** đọc luồng RTSP của camera, cứ mỗi N giây lấy một khung hình, giảm kích thước, nén JPEG rồi gửi qua gRPC. Kết quả được ghi vào CSV.
 - **ObjectDetectionInference:** server gRPC (cổng 50051) chạy model YOLO26s đã fine-tune, trả về các box, tên lớp, độ tin cậy và số xe trong vùng đếm.
@@ -96,6 +96,8 @@ caurong-detector/
 ├── params.yaml                   # Tham số train, ngưỡng phát hiện, luật cổng kiểm định, tên MLflow
 ├── pipeline/                     # Pipeline ML: kiểm tra dữ liệu → train → đánh giá → INT8 → MLflow → cổng → registry
 ├── docker-compose.mlflow.yml     # MLflow tracking server + registry (cổng 5000)
+├── docs/PROBLEM_DEFINITION.md    # Bài toán, người dùng, mục tiêu 3 tầng, yêu cầu, ràng buộc
+├── docs/SYSTEM_DESIGN.md         # Kiến trúc tổng thể, triển khai, 12 quyết định thiết kế và đánh đổi
 ├── docs/EXPERIMENTS.md           # Lịch sử model, sinh từ MLflow bằng python -m pipeline.report
 ├── requirements.txt
 └── pyproject.toml                # Cấu hình ruff (PEP8, docstring)
