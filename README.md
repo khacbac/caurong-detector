@@ -360,3 +360,24 @@ SAMPLE_INTERVAL_S=5 docker compose -f docker-compose.accelerated.yml up   # nh�
 | DetectBatch | HealthCheck báo engine và giới hạn batch; 8 khung trả về đúng 8 kết quả theo thứ tự camera; một khung hỏng không làm hỏng batch; batch rỗng hoặc 9 khung → `INVALID_ARGUMENT` |
 | Tải | Batch 8 khung trả về trong giới hạn `LATENCY_BUDGET_S` (mặc định 15 s) và đạt ít nhất 8/15 khung/s; batch 8 không làm throughput giảm dưới 70% so với gọi từng khung |
 | Gom batch phía client | `collect_batch` gửi khi đủ batch hoặc hết thời gian chờ; 3 camera qua `BatchedIngestor` cho ra các batch nhiều khung trong CSV |
+
+## 10. Chạy lại video 2 giờ bằng model mới (15/12/2026)
+
+Video camera chiều 26/08/2026 (YouTube, 1080p, 120 phút) được cắt mỗi 15 giây một khung (481 khung, xem docstring của `scripts/count_video_frames.py`), rồi đếm bằng OpenVINO INT8:
+
+```bash
+python scripts/count_video_frames.py frames/ --start 15:43:49 --out runs/video_2h/counts_15s.csv
+```
+
+481 khung xong trong 84 giây trên CPU 2 nhân. Kết quả nằm trong `runs/video_2h/counts_15s.csv`.
+
+| Khung giờ | Ô tô | Xe máy | Tổng | Tỉ lệ xe máy |
+|---|---|---|---|---|
+| 15:43–16:13 | 20,5 | 38,4 | 58,9 | 65% |
+| 16:13–16:43 | 27,9 | 46,8 | 74,6 | 63% |
+| 16:43–17:13 | 30,6 | 65,2 | 95,8 | 68% |
+| 17:13–17:43 | 25,5 | 62,6 | 88,1 | 71% |
+
+Đơn vị là số xe trong vùng đếm, trung bình mỗi khung hình. Khung 5 phút đông nhất là 17:08–17:13 với 106,4 xe.
+
+**Hạn chế:** model train lại không còn tách được xe buýt và xe tải. Dữ liệu train chỉ có 2 xe buýt và 10 xe tải, nên model gộp chúng vào ô tô. Model gốc VisDrone (`models/yolo26s_visdrone.pt`) vẫn nhận ra khoảng 1,5 xe buýt/xe tải mỗi khung trên cùng video.
