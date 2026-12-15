@@ -4,20 +4,32 @@ Dùng cho buổi thuyết trình Final (buổi 10). Demo khoảng 6 phút, kể 
 
 ## 1. Chuẩn bị (trước buổi thuyết trình)
 
-Làm trên máy demo, có Docker và repo `caurong-detector`:
+Máy demo cần **Docker Desktop** (Windows hoặc macOS) và bản clone của repo. Repo đã có sẵn model OpenVINO INT8 và video giả lập, không cần GPU.
 
-```bash
-# Build sẵn mọi image (mất vài phút lần đầu, không làm trong lúc demo)
+**Lịch sử MLflow** (6 version model, v4 `@champion`) không nằm trong Git. Bản sao được chia thành `mlflow-data.tgz.part0` đến `part7`, kèm `mlflow-data.sha256` và `restore-mlflow.ps1`. Khôi phục một lần trên máy demo:
+
+```powershell
+# PowerShell, trong thư mục chứa các file trên
+powershell -ExecutionPolicy Bypass -File .\restore-mlflow.ps1
+```
+
+Sau đó, trong thư mục repo:
+
+```powershell
+# Build sẵn mọi image (lần đầu mất vài phút, cần mạng; không làm trong lúc demo)
 docker compose -f docker-compose.accelerated.yml build
 
 # MLflow: chạy trước, giữ chạy suốt buổi
 docker compose -f docker-compose.mlflow.yml up -d     # http://localhost:5000
 ```
 
+Lệnh trong tài liệu này viết cho PowerShell; trên macOS hoặc Linux, đặt biến môi trường theo kiểu `DARK_CAMERAS=8 docker compose ...`.
+
 - Mở sẵn các tab trình duyệt: Grafana `http://localhost:3000` (dashboard "Cầu Rồng – Giám sát hệ thống đếm xe", xem không cần đăng nhập), MLflow `http://localhost:5000` (trang Models → `caurong-vehicle-counter`), trang Actions của repo GitHub.
 - Chạy thử toàn bộ kịch bản một lần, đo thời gian cảnh báo bật trên máy demo.
 - Dọn stack cũ trước khi vào phòng: `docker compose -f docker-compose.accelerated.yml down`.
-- Nếu máy demo chỉ có 2 nhân CPU: giữ chu kỳ lấy mẫu mặc định 15 s. Chu kỳ 5 s với 8 camera làm máy quá tải và bật `FramesDropped`.
+- Nếu máy demo yếu (2 nhân CPU): giữ chu kỳ lấy mẫu mặc định 15 s. Chu kỳ 5 s với 8 camera làm máy quá tải và bật `FramesDropped`.
+- Bước 2:15 chạy `python -m pipeline.data_checks` cần Python và `pip install -r requirements.txt`. Nếu máy demo không cài Python, bỏ bước này.
 
 ## 2. Diễn biến
 
@@ -33,8 +45,8 @@ docker compose -f docker-compose.mlflow.yml up -d     # http://localhost:5000
 
 Lệnh khởi động lúc 0:00:
 
-```bash
-DARK_CAMERAS=8 DARK_AFTER_S=60 docker compose -f docker-compose.accelerated.yml up -d
+```powershell
+$env:DARK_CAMERAS="8"; $env:DARK_AFTER_S="60"; docker compose -f docker-compose.accelerated.yml up -d
 ```
 
 Cảnh báo `ImageDrift` cần drift trung bình 2 phút vượt 3 và giữ trong 1 phút, nên thường bật sau khoảng 3 phút kể từ khi khởi động. Nếu đến 3:00 chưa bật, nói tiếp phần GitHub Actions rồi quay lại Grafana; biểu đồ drift của cam8 đã tăng rõ từ trước khi cảnh báo bật.
