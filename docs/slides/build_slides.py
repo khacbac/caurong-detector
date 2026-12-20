@@ -1,4 +1,4 @@
-"""Build a standalone HTML and a PDF from a Slides deck's files (deck.json, deck.css, slides/*.html, assets/)."""
+"""Build a standalone HTML and a PDF from a Slides deck folder (deck.json, deck.css, slides/, assets/)."""
 
 import json
 import re
