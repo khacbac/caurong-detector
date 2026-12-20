@@ -1,0 +1,30 @@
+<section id="seeds" class="statement">
+<p class="eyebrow">02 · Phát hiện quan trọng</p>
+<h2 style="font-size:64px;width:1500px">Cùng cấu hình, chỉ khác seed: một model tốt, hai model bị chặn</h2>
+<div class="grid3" style="margin-top:8px">
+<div class="card anim d1" style="background:#FCFBF8;border-color:#D9731A">
+<p class="pill" style="margin-bottom:16px">Seed 0 · v4</p>
+<p class="num">r = 0,92</p>
+<p class="lbl">MAE 10,7 xe/khung · xe máy −7%</p>
+<p style="margin-top:16px;font-weight:600;color:#13203A">Qua cổng, đang dùng</p>
+</div>
+<div class="card anim d2" style="background:#FCFBF8">
+<p class="pill" style="margin-bottom:16px">Seed 1 · v5</p>
+<p class="num">r = 0,78</p>
+<p class="lbl">MAE 15,6 · xe máy −25%</p>
+<p style="margin-top:16px;font-weight:600;color:#13203A">Bị chặn: đếm thiếu</p>
+</div>
+<div class="card anim d3" style="background:#FCFBF8">
+<p class="pill" style="margin-bottom:16px">Seed 2 · v6</p>
+<p class="num">r = 0,84</p>
+<p class="lbl">MAE 13,1 · xe máy −7%, đúng tổng</p>
+<p style="margin-top:16px;font-weight:600;color:#13203A">Bị chặn: sai theo từng khung</p>
+</div>
+</div>
+<div class="grid2 anim d4" style="margin-top:36px">
+<p class="lead" style="color:#13203A"><b>Tổng đúng chưa đủ.</b> Seed 2 đếm thừa khung vắng, thiếu khung đông, hai lỗi bù nhau. Cổng xét r và MAE theo khung nên vẫn chặn được.</p>
+<p class="lead" style="color:#13203A"><b>Kết quả tốt có phần nhờ may.</b> Với 24 ảnh train, seed ảnh hưởng hơn cấu hình. Việc đáng làm nhất là thêm dữ liệu gán nhãn.</p>
+</div>
+<div class="footer" style="color:#5A4A3A"><span>Nhóm ABNQ · DDM501.22</span><span>14</span></div>
+<aside>Đây là phát hiện nhóm muốn nhấn mạnh. Train lại đúng cấu hình của model đang dùng, chỉ đổi seed, kết quả khác hẳn. Seed 2 đặc biệt nguy hiểm: tổng số xe máy chỉ lệch âm 7%, giống hệt champion, nếu chỉ nhìn tổng thì đã thay model đang chạy. Nhưng tương quan theo từng khung chỉ 0,84, vì đếm thừa lúc vắng và đếm thiếu lúc đông. Cổng kiểm định xét theo từng khung nên chặn được. Bài học: cổng kiểm định và registry không phải thủ tục, chúng bảo vệ hệ thống đang chạy; và dữ liệu là nút thắt.</aside>
+</section>

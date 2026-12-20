@@ -1,0 +1,26 @@
+<section id="data">
+<p class="eyebrow">02 · Dữ liệu và model</p>
+<h2>Ít dữ liệu, gán nhãn có AI hỗ trợ, train trên CPU</h2>
+<div class="grid4 anim d1">
+<div><p class="num">30</p><p class="lbl">ô ảnh 480×500 có nhãn (24 train, 6 val), cắt từ 15 khung camera</p></div>
+<div><p class="num">803</p><p class="lbl">box: 317 ô tô, 474 xe máy, 2 xe buýt, 10 xe tải</p></div>
+<div><p class="num">650</p><p class="lbl">xe đếm tay trên 9 khung, dùng để đánh giá số đếm</p></div>
+<div><p class="num">20,7′</p><p class="lbl">train 60 epoch trên CPU 2 nhân, không GPU</p></div>
+</div>
+<div class="grid3" style="margin-top:48px">
+<div class="card anim d2">
+<h3>Gán nhãn</h3>
+<p>Model VisDrone gán trước, người sửa trên CVAT. Giữ 10 lớp VisDrone, ánh xạ về 4 lớp dự án theo tên.</p>
+</div>
+<div class="card anim d3">
+<h3>Train</h3>
+<p>YOLO26s khởi tạo từ VisDrone, đóng băng 10 lớp đầu, AdamW lr 0,002, ảnh 640, batch 8.</p>
+</div>
+<div class="card hot anim d4">
+<h3>Rủi ro đã biết</h3>
+<p>Chỉ 12 xe buýt và xe tải: model gộp chúng vào ô tô. Dữ liệu ít làm kết quả dao động mạnh giữa các lần train.</p>
+</div>
+</div>
+<div class="footer"><span>Nhóm ABNQ · DDM501.22 · Dữ liệu ngày 26/08/2026</span><span>11</span></div>
+<aside>Dữ liệu là điểm yếu lớn nhất: chỉ 30 ô ảnh có nhãn từ một buổi chiều. Nhóm dùng model VisDrone gán nhãn trước rồi sửa tay trên CVAT để tiết kiệm công. Để đánh giá số đếm, nhóm đếm tay 650 xe trên 9 khung trải đều từ 15 giờ 47 đến 17 giờ 56. Xe buýt và xe tải quá ít nên model gộp vào ô tô; nhóm ghi rõ điều này trong model card.</aside>
+</section>

@@ -1,0 +1,16 @@
+<section id="conclusion" class="statement">
+<p class="eyebrow">Conclusion</p>
+<h2>A complete, accelerated counting pipeline on a CPU</h2>
+<div class="big4 anim d1" style="margin-bottom:36px">
+<div class="card"><p class="num">±8%</p><p class="lbl">count error vs hand counts</p></div>
+<div class="card"><p class="num">5.5×</p><p class="lbl">faster than PyTorch (OpenVINO INT8)</p></div>
+<div class="card"><p class="num">9.9 MB</p><p class="lbl">INT8 model, 27% of FP32</p></div>
+<div class="card"><p class="num">8</p><p class="lbl">cameras in one 1.45 s batch</p></div>
+</div>
+<div class="grid2 anim d2">
+<div class="card"><h3>Lab 1 delivered</h3><ul class="bul"><li>YOLO26s fine-tuned on our camera, tiled for small motorbikes</li><li>gRPC inference + resilient RTSP ingestion</li><li>Docker Compose stack, 16 gRPC tests</li></ul></div>
+<div class="card"><h3>Lab 2 delivered</h3><ul class="bul"><li>ONNX and OpenVINO exports, INT8 via NNCF</li><li>DetectBatch server with automatic engine choice</li><li>8-camera ingestion, benchmark, 13 tests</li></ul></div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Conclusion</span> · 25</span></div>
+<aside>The two numbers that matter most: counts within about 8 percent of a human, and eight cameras handled in under 1.5 seconds of every 15-second tick on two CPU cores.</aside>
+</section>

@@ -1,0 +1,19 @@
+<section id="fairness">
+<p class="eyebrow">03 · Công bằng giữa các nhóm</p>
+<h2>Model không đếm đều tay với mọi nhóm xe</h2>
+<div class="row" style="gap:44px">
+<div class="anim d1" style="width:1060px">
+<img class="figure" src="/_blob/bac7993da20340948c5169bf1750cd3e" alt="Biểu đồ recall: ô tô dưới 10 px chỉ 31%, từ 14 px trở lên trên 90%; xe máy phía xa 79%, phía gần 92%" style="width:1060px;height:430px">
+<div class="grid2" style="margin-top:24px;gap:24px">
+<div class="card" style="padding:20px 28px"><p class="num" style="font-size:48px">+29% / −18%</p><p class="lbl">xe máy khi đường vắng / khi đông: chênh lệch giờ cao điểm bị thu hẹp</p></div>
+<div class="card" style="padding:20px 28px"><p class="num" style="font-size:48px">0 / 9</p><p class="lbl">xe tải được nhận đúng, 3 xe bị gọi là ô tô</p></div>
+</div>
+</div>
+<div class="col grow anim d2" style="gap:20px">
+<div class="card hot"><h3>Nhóm yếu nhất</h3><p>Xe máy phía xa camera: 79% so với 92% phía gần. Ô tô dưới 10 px: 31%.</p></div>
+<div class="card"><h3>Nhóm đã làm gì</h3><p>Đưa recall phía xa ≥ 75% vào cổng kiểm định. Model card công bố mọi chênh lệch và cấm dùng số xe buýt, xe tải.</p></div>
+</div>
+</div>
+<div class="footer"><span>Nhóm ABNQ · DDM501.22 · 30 ô ảnh, chỉ tính trong vùng đếm, IoU ≥ 0,5</span><span>20</span></div>
+<aside>Nhóm đánh giá recall theo loại xe, kích thước, phía đường và mật độ. Ba phát hiện chính: xe ở xa camera bị bỏ sót nhiều hơn; ô tô rất nhỏ gần như không thấy; và model đếm dư khi vắng, đếm thiếu khi đông, nên số liệu làm giờ cao điểm trông bớt đông hơn thực tế. Hệ quả cho người dùng: đỉnh thật cao hơn đường trên biểu đồ. Nhóm biến nhóm yếu nhất thành một luật của cổng kiểm định, để model sau không được tệ hơn ở nhóm này.</aside>
+</section>

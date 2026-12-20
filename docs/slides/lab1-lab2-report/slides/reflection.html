@@ -1,0 +1,21 @@
+<section id="reflection">
+<p class="eyebrow">09 · Reflection</p>
+<h2>Limitations and improvement roadmap</h2>
+<div class="grid2 anim d1">
+<div class="card"><h3>Current limitations</h3><ul class="bul">
+<li><b>Small dataset</b>: 30 tiles; only 2 buses and 10 trucks, so those classes are unreliable.</li>
+<li><b>Optimistic car number</b>: the 0.45 threshold was tuned on the same 9 evaluation frames.</li>
+<li><b>Daytime only</b>: no night or rain frames evaluated yet.</li>
+<li><b>No GPU</b>: TensorRT written but never run; speeds hold only for this AMX CPU.</li>
+<li><b>One video, 8 times</b>: the 8 cameras replay one real clip at offsets, not 8 viewpoints.</li></ul></div>
+<div class="card cool"><h3>Improvement roadmap</h3><ul class="bul">
+<li><b>Grow the data</b>: more tiles, night and rain, more buses and trucks.</li>
+<li><b>Independent test set</b>: hand-count frames not used for tuning.</li>
+<li><b>TensorRT on a GPU</b>: measure FP16 and real batching gains.</li>
+<li><b>Tracking</b>: ByteTrack to count flows, not just density.</li>
+<li><b>MLOps</b>: registry, drift alerts, more cameras (done later in the Final project).</li></ul></div>
+</div>
+<div class="card hot anim d2" style="margin-top:28px"><p><b>Lessons:</b> judge a counter by counts, not only mAP · benchmark before trusting theory (INT8 and batching gained less than expected on this CPU) · re-check accuracy after every export.</p></div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Reflection</span> · 26</span></div>
+<aside>The most useful lesson was measuring before believing: both INT8 speed-up and batching gains were smaller than the theory suggested on this hardware, and the report says why.</aside>
+</section>

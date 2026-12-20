@@ -1,0 +1,14 @@
+<section id="transport">
+<p class="eyebrow">02 · Transport</p>
+<h2>Why gRPC, not REST, for video frames</h2>
+<div class="grid2 anim d1" style="margin-bottom:32px">
+<div class="card"><h3>HTTP/1.1 REST: the bottleneck</h3><ul class="bul"><li>Base64 or multipart image payloads grow by about a third</li><li>One request per connection at a time stalls frames</li><li>Text JSON, no enforced schema</li></ul></div>
+<div class="card cool"><h3>gRPC: HTTP/2 + Protobuf</h3><ul class="bul"><li>Raw JPEG bytes in a binary message</li><li>Many calls multiplexed over one TCP connection</li><li>Typed contract, client stubs generated from detector.proto</li></ul></div>
+</div>
+<div class="row anim d2" style="gap:32px;align-items:stretch">
+<div class="code grow"><p><span class="k">service</span> Detector {</p><p>&nbsp;&nbsp;<span class="k">rpc</span> Detect (DetectRequest) <span class="k">returns</span> (DetectResponse);</p><p>&nbsp;&nbsp;<span class="k">rpc</span> StreamDetect (<span class="k">stream</span> DetectRequest) <span class="k">returns</span> (<span class="k">stream</span> DetectResponse);</p><p>&nbsp;&nbsp;<span class="k">rpc</span> HealthCheck (HealthCheckRequest) <span class="k">returns</span> (HealthCheckResponse);</p><p>&nbsp;&nbsp;<span class="c">// added in Lab 2</span></p><p>&nbsp;&nbsp;<span class="k">rpc</span> DetectBatch (DetectBatchRequest) <span class="k">returns</span> (DetectBatchResponse);</p><p>}</p></div>
+<div class="card hot" style="width:440px"><p>Each response carries detections, <b>roi_counts</b> per class, image size and <b>inference_ms</b>, so the client logs counts without parsing boxes.</p></div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Transport</span> · 6</span></div>
+<aside>The proto is the single source of truth; CI checks that the generated Python files still match it. DetectBatch was added in Lab 2 without breaking the Lab 1 calls.</aside>
+</section>

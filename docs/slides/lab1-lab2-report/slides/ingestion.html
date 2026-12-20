@@ -1,0 +1,21 @@
+<section id="ingestion">
+<p class="eyebrow">Lab 1 · Stream ingestion (20%)</p>
+<h2>Resilient stream ingestion module</h2>
+<div class="flow anim d1" style="margin-bottom:36px">
+<div class="stage"><h3>Decode</h3><p>cv2.VideoCapture, RTSP over TCP</p></div>
+<div class="arrow"><p>→</p></div>
+<div class="stage"><h3>Sample</h3><p>one frame every 15 s</p></div>
+<div class="arrow"><p>→</p></div>
+<div class="stage"><h3>Downscale</h3><p>resize to 1290×725</p></div>
+<div class="arrow"><p>→</p></div>
+<div class="stage"><h3>JPEG encode</h3><p>quality 85, small payload</p></div>
+<div class="arrow"><p>→</p></div>
+<div class="stage gate"><h3>gRPC send</h3><p>Detect → counts to CSV</p></div>
+</div>
+<div class="grid2 anim d2">
+<div class="card hot"><h3>Resilience</h3><ul class="bul"><li>Lost stream → reconnect with backoff 1, 2, 4, 8 s</li><li>Inference down → frame logged and skipped, no crash</li><li>Optional reconnect limit; 0 keeps trying forever</li></ul></div>
+<div class="card"><h3>Configuration by environment</h3><ul class="bul"><li>RTSP_URL, INFERENCE_ADDR, FRAME_WIDTH / HEIGHT</li><li>JPEG_QUALITY, OUTPUT_CSV, MAX_FRAMES</li><li>Same module reads an MP4 file for offline runs</li></ul></div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 1</span> · 13</span></div>
+<aside>The module keeps reading the stream between samples so the next frame is fresh, not a buffered old one. Reconnect and dead-server behaviour are covered by tests.</aside>
+</section>

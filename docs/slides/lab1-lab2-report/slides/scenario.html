@@ -1,0 +1,17 @@
+<section id="scenario">
+<p class="eyebrow">01 · Scenario</p>
+<h2>One public camera, a 2-core CPU, two services</h2>
+<div class="row" style="gap:48px">
+<div class="grow col anim d1" style="gap:24px">
+<p class="lead">We pull the 0511.vn camera’s RTSP stream and run detection on a 2-core CPU, so the design must stay light.</p>
+<div class="card"><p class="eyebrow">1 · StreamIngestion service</p><p>Reads RTSP over TCP, samples a frame every 15 s, downsizes to 1290×725, JPEG-encodes and calls inference. Reconnects on its own.</p></div>
+<div class="card"><p class="eyebrow">2 · ObjectDetectionInference service</p><p>Hosts fine-tuned YOLO26s behind a gRPC server; tiles the frame, detects, counts vehicles inside the counting zone and returns boxes plus counts.</p></div>
+</div>
+<div class="col anim d2" style="width:600px;gap:24px">
+<div class="card ink" style="padding:28px 32px"><h3>Why decouple?</h3><ul class="bul"><li>I/O vs compute: decoding never blocks the model</li><li>Scale cameras without touching the model</li><li>Each service sized for its own bottleneck</li><li>Swap the model runtime (Lab 2) behind the same contract</li></ul></div>
+<div class="card hot"><p class="eyebrow">Scale target</p><p class="num" style="font-size:52px">1 → 8 cameras</p><p class="lbl">Lab 1: one stream · Lab 2: eight per batch</p></div>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Scenario</span> · 4</span></div>
+<aside>Same split as the lab brief, applied to our camera. The contract between the two services stays the same in Lab 2; only the engine behind it changes.</aside>
+</section>

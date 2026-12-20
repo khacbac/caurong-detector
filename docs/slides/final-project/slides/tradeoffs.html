@@ -1,0 +1,16 @@
+<section id="tradeoffs">
+<p class="eyebrow">02 · Quyết định thiết kế</p>
+<h2>Mỗi lựa chọn đều có cái giá, và nhóm ghi lại</h2>
+<table class="tbl anim d1" style="font-size:25px">
+<tr><th style="width:430px">Quyết định</th><th>Được</th><th>Mất</th></tr>
+<tr><td><b>Lấy mẫu 15 s</b>, không tracking</td><td>Chạy được trên CPU; không định danh xe</td><td>Không biết lưu lượng xe/giờ</td></tr>
+<tr><td><b>Cắt 4 ô, phóng 2×</b></td><td>Thấy được xe máy 6–10 px</td><td>Tốn 4 lần tính toán; phụ thuộc góc camera</td></tr>
+<tr><td><b>Fine-tune từ VisDrone</b></td><td>Xe máy từ −76% còn −7%</td><td>Mất lớp xe tải (89% → 0%)</td></tr>
+<tr><td><b>OpenVINO INT8</b></td><td>Nhanh 5,5×, nhỏ 3,7×</td><td>Thêm bước export; TensorRT chưa thử</td></tr>
+<tr><td><b>Drift trên đặc trưng ảnh</b></td><td>Cảnh báo không cần nhãn</td><td>Không bắt được lượng xe đổi bất thường</td></tr>
+<tr><td><b>Cổng xét theo từng khung</b></td><td>Chặn được seed 2 "đúng tổng"</td><td>9 khung đếm tay nên ngưỡng còn nhiễu</td></tr>
+<tr><td><b>Không lưu ảnh</b></td><td>Quyền riêng tư</td><td>Không xem lại được khung bất thường</td></tr>
+</table>
+<div class="footer"><span>Nhóm ABNQ · DDM501.22 · 7 trong 12 quyết định thiết kế của nhóm</span><span>18</span></div>
+<aside>Bảy trong mười hai quyết định thiết kế, mỗi cái với lợi ích và cái giá đo được. Nhóm cố ý ghi cả cái mất: ví dụ fine-tune giúp xe máy nhưng làm mất lớp xe tải; giám sát drift ảnh không bắt được trường hợp ảnh bình thường mà lượng xe thay đổi bất thường.</aside>
+</section>

@@ -1,0 +1,28 @@
+<section id="cicd">
+<p class="eyebrow">02 · Testing và CI/CD</p>
+<h2>Mỗi lần push: lint, kiểm tra dữ liệu, test, build</h2>
+<div class="row anim d1" style="gap:20px;align-items:stretch">
+<div class="card ink" style="flex:1;padding:24px 28px"><p class="eyebrow">Job 1</p><h3>Lint</h3><p>ruff: PEP 8, docstring, import</p></div>
+<div style="display:flex;align-items:center"><p style="font-size:44px;color:#13203A;font-weight:700">→</p></div>
+<div class="card ink" style="flex:1.4;padding:24px 28px"><p class="eyebrow">Job 2</p><h3>Dữ liệu và test</h3><p>kiểm tra dữ liệu, file sinh từ proto, 79 test, coverage ≥ 80%</p></div>
+<div style="display:flex;align-items:center"><p style="font-size:44px;color:#13203A;font-weight:700">→</p></div>
+<div class="card ink" style="flex:1.2;padding:24px 28px"><p class="eyebrow">Job 3</p><h3>Docker</h3><p>build 4 image: inference, ingestion, camera-sim, CPU</p></div>
+</div>
+<div class="row" style="gap:48px;margin-top:32px">
+<div class="col anim d2" style="width:520px;gap:28px">
+<div><p class="num hotnum">79 / 79</p><p class="lbl">test qua, 48 giây</p></div>
+<div><p class="num">90,7%</p><p class="lbl">coverage của các service (ngưỡng 80%)</p></div>
+</div>
+<table class="tbl tight grow anim d3" style="font-size:24px">
+<tr><th>Nhóm test</th><th>Số</th><th>Kiểm tra gì</th></tr>
+<tr><td>gRPC, Lab 1</td><td>16</td><td>đúng, input lỗi, mất kết nối, end-to-end</td></tr>
+<tr><td>Tăng tốc, Lab 2</td><td>13</td><td>engine, DetectBatch, tải, gom batch</td></tr>
+<tr><td>Unit</td><td>13</td><td>health check, cấu hình, camera rớt</td></tr>
+<tr><td>Monitoring</td><td>10</td><td>metric, drift, cảnh báo khớp code</td></tr>
+<tr><td>Responsible AI</td><td>12</td><td>nhóm xe, điều kiện ảnh, không ghi ảnh</td></tr>
+<tr><td>Pipeline</td><td>15</td><td>kiểm tra dữ liệu, cổng, model pyfunc</td></tr>
+</table>
+</div>
+<div class="footer"><span>Nhóm ABNQ · DDM501.22 · GitHub Actions</span><span>17</span></div>
+<aside>CI gồm ba job nối tiếp. Job 2 chạy kiểm tra chất lượng dữ liệu trước khi chạy test, nên dữ liệu hỏng làm CI đỏ giống như code hỏng. Có test kiểm tra rằng cấu hình cảnh báo Prometheus và dashboard Grafana khớp với tên metric trong code, và test chặn service ghi ảnh ra đĩa. Lần chạy gần nhất: 79 test qua, coverage 90,7%.</aside>
+</section>

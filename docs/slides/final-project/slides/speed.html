@@ -1,0 +1,24 @@
+<section id="speed">
+<p class="eyebrow">02 · Tăng tốc inference</p>
+<h2>OpenVINO INT8: nhanh gấp 5,5 lần, nhỏ 3,7 lần</h2>
+<div class="row" style="gap:48px">
+<div class="grow anim d1">
+<table class="tbl">
+<tr><th>Runtime (CPU 2 nhân)</th><th>ms / khung</th><th>Khung / s</th></tr>
+<tr><td>PyTorch</td><td>937</td><td>1,07</td></tr>
+<tr><td>ONNX Runtime FP32</td><td>828</td><td>1,21</td></tr>
+<tr><td>OpenVINO FP32</td><td>173</td><td>5,79</td></tr>
+<tr><td>OpenVINO FP16</td><td>164</td><td>6,11</td></tr>
+<tr class="hl"><td>OpenVINO INT8 · đang dùng</td><td>170</td><td>5,87</td></tr>
+<tr><td>INT8 qua gRPC, batch 8</td><td>181</td><td>5,53</td></tr>
+</table>
+<p class="small" style="margin-top:16px">Mỗi khung = 4 ô. Batch 1, trung bình 5 lần đo sau 1 lần làm nóng.</p>
+</div>
+<div class="col anim d2" style="width:560px;gap:24px">
+<div class="card"><p class="num" style="font-size:56px">9,9 MB</p><p class="lbl">INT8, so với 36,5 MB FP32. Sai lệch đếm xe máy −7,3% so với −6,6% bản gốc</p></div>
+<div class="card cool"><h3>Batch trên CPU: không nhanh hơn</h3><p>Mỗi khung đã là batch 4 ô, đủ dùng hết 2 nhân. Batch 8 vẫn được dùng vì giảm 8 lần số lời gọi mạng, và sẽ có ích trên GPU.</p></div>
+</div>
+</div>
+<div class="footer"><span>Nhóm ABNQ · DDM501.22 · Đo trên CPU 2 nhân, không GPU</span><span>15</span></div>
+<aside>Từ Lab 2. OpenVINO nhanh hơn PyTorch khoảng 5,5 lần trên CPU này. FP32, FP16 và INT8 của OpenVINO gần bằng nhau vì CPU có AMX tự tính bằng bf16; lợi ích chính của INT8 là dung lượng nhỏ 3,7 lần, trong khi độ chính xác đếm gần như giữ nguyên. Pipeline đo lại bản INT8 mỗi lần, và cổng chặn nếu lệch quá 5 điểm phần trăm. TensorRT có code nhưng chưa chạy vì không có GPU.</aside>
+</section>

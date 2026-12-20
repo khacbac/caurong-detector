@@ -1,0 +1,23 @@
+<section id="export">
+<p class="eyebrow">Lab 2 · Optimization (25%)</p>
+<h2>Export to FP16 and INT8 without losing count accuracy</h2>
+<div class="row" style="gap:40px">
+<div class="grow anim d1">
+<table class="tbl tight"><tr><th>Format</th><th>Size (MB)</th><th>vs FP32</th><th>Car count</th><th>Motorbike count</th></tr>
+<tr><td>ONNX FP32</td><td>36.8</td><td>100%</td><td>+8%</td><td>−7%</td></tr>
+<tr><td>ONNX FP16</td><td>18.7</td><td>51%</td><td>+8%</td><td>−7%</td></tr>
+<tr><td>OpenVINO FP32</td><td>36.5</td><td>100%</td><td>+7%</td><td>−9%</td></tr>
+<tr><td>OpenVINO FP16</td><td>18.6</td><td>51%</td><td>+7%</td><td>−9%</td></tr>
+<tr class="hl"><td>OpenVINO INT8 · serving</td><td>9.9</td><td>27%</td><td>+8%</td><td>−6%</td></tr>
+<tr><td>TensorRT FP16</td><td colspan="4">built only on an NVIDIA GPU (Dockerfile.gpu)</td></tr></table>
+<p class="small" style="margin-top:16px">Count error vs 650 hand-counted vehicles on 9 frames. Every export is re-checked on the same frames.</p>
+</div>
+<div class="col anim d2" style="width:520px;gap:24px">
+<div class="card hot"><p class="num hotnum" style="font-size:64px">3.7× smaller</p><p class="lbl">INT8 9.9 MB vs FP32 36.5 MB; motorbike correlation 0.92 → 0.89</p></div>
+<div class="card"><h3>INT8 with NNCF</h3><p>Post-training quantization, calibrated on our 30 dataset tiles. Export took 24.9 s.</p></div>
+<div class="code"><p>python export_accelerated.py \</p><p>&nbsp;&nbsp;--targets openvino_int8</p></div>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 2</span> · 20</span></div>
+<aside>Size is verified per format, as the rubric asks. The point of re-running the hand-counted frames after each export is that a fast model that counts wrong is useless.</aside>
+</section>

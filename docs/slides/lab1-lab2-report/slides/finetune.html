@@ -1,0 +1,21 @@
+<section id="finetune">
+<p class="eyebrow">Lab 1 · Fine-tune (Task 3)</p>
+<h2>Training YOLO26s on a 2-core CPU</h2>
+<div class="row" style="gap:48px">
+<div class="grow col anim d1" style="gap:24px">
+<div class="card"><h3>Training configuration</h3><ul class="bul">
+<li><b>Base</b> YOLO26s initialised from VisDrone weights (aerial traffic)</li>
+<li><b>Freeze</b> first 10 layers · AdamW · lr0 0.002</li>
+<li><b>Image</b> 640 · batch 8 · 60 epochs · patience 20 · seed 0</li>
+<li><b>Device</b> Intel Xeon 2.1 GHz, 2 vCPU, no GPU</li>
+<li><b>Time</b> 20.7 minutes for all 60 epochs</li></ul></div>
+<div class="code"><p><span class="c"># train_yolo26.py</span></p><p>python train_yolo26.py --device cpu --promote</p></div>
+</div>
+<div class="col anim d2" style="width:620px;gap:24px">
+<div class="card hot"><h3>Why YOLO26s, not Nano?</h3><p>Motorbikes are 6–10 px wide. The Small model keeps more detail for tiny objects; after Lab 2’s INT8 export it is still 10× faster than we need.</p></div>
+<div class="card cool"><h3>Why start from VisDrone?</h3><p>VisDrone already knows top-down traffic. Fine-tuning only adapts it to our camera angle, shadows and density, which 30 tiles can do.</p></div>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 1</span> · 9</span></div>
+<aside>An earlier Colab run stopped at epoch 21 and missed 72 percent of motorbikes, so we had to multiply counts by 3.5. Training the full 60 epochs in the repo removed that correction factor.</aside>
+</section>

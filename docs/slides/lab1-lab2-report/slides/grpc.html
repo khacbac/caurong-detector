@@ -1,0 +1,13 @@
+<section id="grpc">
+<p class="eyebrow">Lab 1 · gRPC service (25%)</p>
+<h2>Inference server and proto contract</h2>
+<div class="row" style="gap:40px">
+<div class="code anim d1" style="width:820px"><p><span class="c">// protos/detector.proto (Lab 1 part)</span></p><p><span class="k">message</span> DetectRequest {</p><p>&nbsp;&nbsp;bytes image = 1;       <span class="c">// JPEG frame</span></p><p>&nbsp;&nbsp;string camera_id = 2;</p><p>&nbsp;&nbsp;int64 frame_id = 3;</p><p>&nbsp;&nbsp;float confidence = 5;  <span class="c">// 0 = per-class default</span></p><p>}</p><p><span class="k">message</span> DetectResponse {</p><p>&nbsp;&nbsp;repeated Detection detections = 3;</p><p>&nbsp;&nbsp;map&lt;string, int32&gt; roi_counts = 4;</p><p>&nbsp;&nbsp;int32 image_width = 5;</p><p>&nbsp;&nbsp;int32 image_height = 6;</p><p>&nbsp;&nbsp;float inference_ms = 7;</p><p>}</p></div>
+<div class="grow col anim d2" style="gap:24px">
+<div class="card"><h3>Server</h3><ul class="bul"><li>Thread-pool gRPC server on [::]:50051</li><li>Detect, bidirectional StreamDetect, HealthCheck</li><li>HealthCheck returns model path, device, classes</li></ul></div>
+<div class="card hot"><h3>Error handling &amp; status codes</h3><ul class="bul"><li>Empty, truncated or tiny image → INVALID_ARGUMENT</li><li>Confidence outside [0, 1) → INVALID_ARGUMENT</li><li>Failure inside the model → INTERNAL, server stays up</li></ul></div>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 1</span> · 12</span></div>
+<aside>Bad input is rejected with a precise gRPC status, never a crash. Each of these cases has its own test in tests/test_grpc.py.</aside>
+</section>

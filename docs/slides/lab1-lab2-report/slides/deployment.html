@@ -1,0 +1,18 @@
+<section id="deployment">
+<p class="eyebrow">08 · Deployment &amp; DevOps</p>
+<h2>Local · Cloud · Edge: one codebase</h2>
+<div class="grid3 anim d1" style="margin-bottom:32px">
+<div class="card"><h3>Local</h3><p>docker compose up runs Lab 1; docker-compose.accelerated.yml runs Lab 2 with 8 cameras, Dockerfile.cpu (OpenVINO + ONNX Runtime). A batch of 8 takes 1.7–1.9 s in Docker.</p></div>
+<div class="card"><h3>Cloud</h3><p>The same stack starts in a GitHub Codespace (2 cores, free tier) for a live demo, with no install on the presenter’s laptop.</p></div>
+<div class="card"><h3>Edge</h3><p>CPU-only by design: OpenVINO INT8, 9.9 MB, about 6 frames/s on 2 cores. Video stays on the machine; only counts leave it.</p></div>
+</div>
+<p class="eyebrow anim d2">Reproducible toolchain</p>
+<div class="grid4 anim d2">
+<div class="card cool"><h3>Python</h3><p>pinned requirements.txt, params.yaml for every threshold</p></div>
+<div class="card cool"><h3>Docker</h3><p>multi-target Dockerfile, Dockerfile.cpu, Dockerfile.gpu</p></div>
+<div class="card cool"><h3>GitHub Actions</h3><p>lint → tests + coverage → build 4 images</p></div>
+<div class="card cool"><h3>pytest</h3><p>gRPC, batch and benchmark tests on the real model</p></div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">DevOps</span> · 23</span></div>
+<aside>Everything runs from the repo: the same images serve the local run and the Codespaces demo. The GPU path exists as code but was not tested.</aside>
+</section>

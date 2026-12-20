@@ -1,0 +1,14 @@
+<section id="monitoring">
+<p class="eyebrow">02 · Monitoring</p>
+<h2>Không có nhãn khi chạy thật: giám sát những gì đo được</h2>
+<div class="row" style="gap:44px">
+<img class="figure anim d1" src="/_blob/de346b73555c42ab263927ce526b0dfa" alt="Dashboard Grafana: 8 camera đang gửi khung, 634 xe trong vùng đếm, độ trễ batch p95 2,87 giây, engine openvino_int8; biểu đồ số xe theo camera, hiệu năng và drift hình ảnh, cam8 có drift cao" style="width:780px;height:600px;background:#181B1F">
+<div class="col grow anim d2" style="gap:16px">
+<div class="card" style="padding:24px 32px"><h3>Drift hình ảnh</h3><p>Độ sáng, tương phản, độ nét, độ nhiễu của mỗi khung so với 44 khung tham chiếu (z-score)</p></div>
+<div class="card" style="padding:24px 32px"><h3>8 luật cảnh báo</h3><p>ImageDrift · ConfidenceDrop · CameraStale · FramesDropped · FramesFailed · SlowBatches · InferenceDown · IngestionDown</p></div>
+<div class="card hot" style="padding:24px 32px"><h3>Thử thật: làm tối camera 8</h3><p>|z| lên 15,2, ImageDrift bật cho cam8; 7 camera khác giữ dưới 0,5</p></div>
+</div>
+</div>
+<div class="footer"><span>Nhóm ABNQ · DDM501.22 · Prometheus 3.8, Grafana 12.3</span><span>16</span></div>
+<aside>Khi chạy thật không có đếm tay, nên không đo trực tiếp được độ chính xác. Nhóm giám sát hai loại tín hiệu thay thế: dữ liệu đầu vào có lệch khỏi dữ liệu tham chiếu không, và độ tin cậy của model có giảm không. Cộng với các tín hiệu vận hành: camera ngừng gửi, khung bị bỏ, batch chậm, service chết. Ảnh chụp là dashboard khi thử làm tối camera 8: chỉ camera 8 bật cảnh báo drift.</aside>
+</section>

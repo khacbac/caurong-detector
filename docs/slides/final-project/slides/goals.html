@@ -1,0 +1,35 @@
+<section id="goals">
+<p class="eyebrow">01 · Mục tiêu và thước đo</p>
+<h2>Ba tầng mục tiêu, mỗi tầng có số đo được</h2>
+<div class="grid3">
+<div class="card anim d1">
+<p class="pill" style="margin-bottom:20px">Tổ chức</p>
+<p class="small">Có số liệu liên tục thay cho đếm tay theo đợt</p>
+<p class="num" style="margin-top:16px">84 giây</p>
+<p class="lbl">để đếm 2 giờ video (481 khung), CPU 2 nhân, không GPU</p>
+<p class="small" style="margin-top:24px">Nhận ra giờ cao điểm</p>
+<p class="num" style="font-size:52px;margin-top:8px">17:08–17:13</p>
+<p class="lbl">5 phút đông nhất buổi chiều</p>
+</div>
+<div class="card anim d2">
+<p class="pill" style="margin-bottom:20px">Hệ thống</p>
+<p class="small">Mục tiêu: cập nhật ≤ 15 s cho 8 camera</p>
+<p class="num" style="margin-top:16px">1,45 s</p>
+<p class="lbl">cho một batch 8 khung qua gRPC</p>
+<p class="small" style="margin-top:24px">Không thay model khi chưa kiểm định</p>
+<p class="num" style="font-size:52px;margin-top:8px">1 / 6</p>
+<p class="lbl">version qua cổng và được dùng thật</p>
+</div>
+<div class="card hot anim d3">
+<p class="pill" style="margin-bottom:20px;background:#FFFFFF">Model</p>
+<p class="small" style="color:#5A4A3A">Mục tiêu: sai lệch đếm ≤ 15%</p>
+<p class="num hotnum" style="margin-top:16px">−7% / +8%</p>
+<p class="lbl" style="color:#5A4A3A">xe máy / ô tô so với 650 xe đếm tay</p>
+<p class="small" style="margin-top:24px;color:#5A4A3A">Mục tiêu: tương quan theo khung r ≥ 0,85</p>
+<p class="num hotnum" style="font-size:52px;margin-top:8px">r = 0,92</p>
+<p class="lbl" style="color:#5A4A3A">xe máy, trên 9 khung đếm tay</p>
+</div>
+</div>
+<div class="footer"><span>Nhóm ABNQ · DDM501.22</span><span>5</span></div>
+<aside>Theo khung của môn học: chỉ số model không phải thành công của tổ chức. Tổ chức cần số liệu liên tục; hệ thống cần cập nhật nhanh và không đưa ra số sai mà không ai biết; model cần đếm đúng tổng và đúng theo từng khung. Nhóm chọn sai lệch số đếm làm thước đo chính thay cho mAP, vì người dùng cần con số "có bao nhiêu xe".</aside>
+</section>

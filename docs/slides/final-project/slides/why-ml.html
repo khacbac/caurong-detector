@@ -1,0 +1,31 @@
+<section id="why-ml">
+<p class="eyebrow">01 · Baseline</p>
+<h2>Vì sao cần ML, và vì sao phải fine-tune</h2>
+<div class="grid4" style="align-items:stretch">
+<div class="card anim d1">
+<h3>Đếm tay</h3>
+<p class="small" style="margin-bottom:20px">Chuẩn để đánh giá</p>
+<p>Chính xác nhất: 9 khung, 650 xe. Nhưng chỉ làm theo đợt khảo sát, không liên tục.</p>
+</div>
+<div class="card anim d2">
+<h3>Xử lý ảnh cổ điển</h3>
+<p class="small" style="margin-bottom:20px">Trừ nền, đếm vùng chuyển động</p>
+<p>Không thấy xe đứng chờ đèn, không phân biệt ô tô với xe máy, xe máy chen nhau dính thành một khối.</p>
+</div>
+<div class="card cool anim d3">
+<h3>Detector có sẵn</h3>
+<p class="small" style="margin-bottom:12px">YOLO26s train trên ảnh drone VisDrone</p>
+<p class="num" style="color:#2F5A93">−76%</p>
+<p class="lbl">xe máy bị đếm thiếu; phía xa camera chỉ tìm thấy 49%</p>
+</div>
+<div class="card hot anim d4">
+<h3>Fine-tune dữ liệu Đà Nẵng</h3>
+<p class="small" style="margin-bottom:12px;color:#5A4A3A">24 ảnh train, cùng kiến trúc</p>
+<p class="num hotnum">−7%</p>
+<p class="lbl" style="color:#5A4A3A">xe máy; ô tô +8%; phía xa tìm thấy 79%</p>
+</div>
+</div>
+<p class="lead anim d4" style="margin-top:40px">Cần ML để nhận loại xe và đếm cả xe đứng yên. Cần fine-tune vì góc nhìn và cỡ xe của camera này khác ảnh drone.</p>
+<div class="footer"><span>Nhóm ABNQ · DDM501.22</span><span>6</span></div>
+<aside>Câu hỏi đầu tiên của môn học: có thật cần ML không? Đếm tay là chuẩn nhưng không liên tục. Xử lý ảnh cổ điển thất bại ở nút giao có đèn vì xe đứng yên lâu. Detector có sẵn đếm thiếu ba phần tư số xe máy. Chỉ với 24 ảnh train của chính camera này, sai lệch xe máy giảm từ âm 76% xuống âm 7%.</aside>
+</section>

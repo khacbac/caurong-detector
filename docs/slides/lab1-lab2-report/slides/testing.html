@@ -1,0 +1,21 @@
+<section id="testing">
+<p class="eyebrow">Lab 1 · Testing</p>
+<h2>Integration tests on a real detector</h2>
+<div class="row" style="gap:40px">
+<div class="grow anim d1">
+<img src="/_blob/f73936108c421d8a4f4dbcb538b75afc" alt="Camera frame at 17:38 after inference: cars boxed in green, motorbikes in red, counting zone outlined in yellow" class="figure" style="width:100%;height:540px;object-fit:cover">
+<p class="cap">Output for one frame at 17:38: cars green, motorbikes red, counting zone yellow.</p>
+</div>
+<div class="col anim d2" style="width:700px;gap:24px">
+<div class="card"><h3>tests/test_grpc.py · 16 tests</h3><ul class="bul">
+<li><b>Happy path</b> real frame → 4 custom classes, valid boxes</li>
+<li><b>Stream</b> StreamDetect answers every frame in order</li>
+<li><b>Bad input</b> empty, truncated, tiny image, bad confidence → INVALID_ARGUMENT</li>
+<li><b>Resilience</b> unreachable server, dead camera, backoff cap</li>
+<li><b>End to end</b> video in → counts in CSV</li></ul></div>
+<div class="card cool"><p>Runs with the pytest-grpc fake server, so no Docker is needed in CI. Status codes are asserted, not just exceptions.</p></div>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 1</span> · 15</span></div>
+<aside>Sixteen tests counting the parametrized cases. They load the real model, so a regression in the detector shows up as a failing test.</aside>
+</section>

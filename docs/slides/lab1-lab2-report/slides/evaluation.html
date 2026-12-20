@@ -1,0 +1,27 @@
+<section id="evaluation">
+<p class="eyebrow">Lab 1 · Evaluation (25%)</p>
+<h2>Validation and count accuracy</h2>
+<div class="big4 anim d1" style="margin-bottom:28px">
+<div class="card"><p class="num">0.808</p><p class="lbl">mAP@50, 6 val tiles</p></div>
+<div class="card"><p class="num">0.615</p><p class="lbl">mAP@50-95</p></div>
+<div class="card hot"><p class="num hotnum">−7%</p><p class="lbl">motorbike count vs hand count (was −76%)</p></div>
+<div class="card hot"><p class="num hotnum">+8%</p><p class="lbl">car count vs hand count</p></div>
+</div>
+<div class="row anim d2" style="gap:40px">
+<div class="grow">
+<table class="tbl tight"><tr><th>Class</th><th>P</th><th>R</th><th>mAP50</th><th>mAP50-95</th></tr>
+<tr class="hl"><td>all</td><td>0.449</td><td>0.796</td><td>0.808</td><td>0.615</td></tr>
+<tr><td>car</td><td>0.624</td><td>0.924</td><td>0.896</td><td>0.702</td></tr>
+<tr><td>motorbike</td><td>0.364</td><td>0.890</td><td>0.774</td><td>0.452</td></tr>
+<tr><td>truck</td><td>0.358</td><td>0.575</td><td>0.752</td><td>0.690</td></tr></table>
+</div>
+<div class="grow">
+<table class="tbl tight"><tr><th>9 frames, 650 vehicles</th><th>Model / hand</th><th>MAE</th><th>r</th></tr>
+<tr><td>car</td><td>240 / 223</td><td>2.1</td><td>0.99</td></tr>
+<tr><td>motorbike</td><td>399 / 427</td><td>10.7</td><td>0.92</td></tr></table>
+<p class="small" style="margin-top:20px">P and R are at Ultralytics’ max-F1 threshold; in service each class has its own threshold. The car threshold 0.45 was tuned on these 9 frames, so +8% may be slightly optimistic.</p>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 1</span> · 11</span></div>
+<aside>For a counter, the hand-counted frames are the real test. Fine-tuning plus tiling took motorbikes from minus 76 percent to minus 7 percent. Per-frame correlation is 0.99 for cars and 0.92 for motorbikes.</aside>
+</section>

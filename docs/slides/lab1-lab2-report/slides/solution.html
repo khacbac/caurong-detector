@@ -1,0 +1,21 @@
+<section id="solution">
+<p class="eyebrow">02 · Solution</p>
+<h2>Two-service streaming architecture</h2>
+<div class="flow anim d1" style="margin-bottom:36px">
+<div class="stage"><h3>Camera</h3><p>0511.vn RTSP, or 8 replayed streams via MediaMTX</p></div>
+<div class="arrow"><p>→</p></div>
+<div class="stage"><h3>Ingestion</h3><p>decode · sample 15 s · 1290×725 · JPEG q85</p></div>
+<div class="arrow"><p>→</p></div>
+<div class="stage gate"><h3>gRPC / HTTP2</h3><p>Protobuf bytes on the wire, port 50051</p></div>
+<div class="arrow"><p>→</p></div>
+<div class="stage"><h3>Inference</h3><p>YOLO26s · 4 tiles · NMS · counting zone</p></div>
+<div class="arrow"><p>→</p></div>
+<div class="stage"><h3>Counts</h3><p>CSV per frame, boxes and roi_counts</p></div>
+</div>
+<div class="grid2 anim d2">
+<div class="card"><p class="eyebrow">stream_ingestion/</p><ul class="bul"><li>OpenCV capture of RTSP over TCP</li><li>Frame sampling on a fixed clock</li><li>Reconnect with backoff 1–2–4–8 s</li><li>Lab 2: one thread per camera + client batching</li></ul></div>
+<div class="card"><p class="eyebrow">inference_service/</p><ul class="bul"><li>gRPC server: Detect, StreamDetect, HealthCheck</li><li>Tiling: 4 tiles of 240×250, upscaled 2×</li><li>Per-class thresholds: car 0.45, others 0.25</li><li>Lab 2: DetectBatch + automatic engine choice</li></ul></div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Solution</span> · 5</span></div>
+<aside>Data flows left to right. The orange box is the contract both labs share. Inside inference, tiling is what makes small motorbikes detectable.</aside>
+</section>

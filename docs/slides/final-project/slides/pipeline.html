@@ -1,0 +1,30 @@
+<section id="pipeline">
+<p class="eyebrow">02 · Pipeline ML với MLflow</p>
+<h2>Một đường duy nhất cho mọi model</h2>
+<div class="stages anim d1">
+<div class="stage"><h3>1. Dữ liệu</h3><p>kiểm tra nhãn, box, trùng ảnh</p></div>
+<div class="stage"><h3>2. Train</h3><p>theo cấu hình, hoặc nhập model có sẵn</p></div>
+<div class="stage"><h3>3. Đánh giá</h3><p>9 khung đếm tay, theo nhóm xe</p></div>
+<div class="stage"><h3>4. INT8</h3><p>export OpenVINO, đo lại</p></div>
+<div class="stage"><h3>5. Đóng gói</h3><p>pyfunc: ảnh vào, số xe ra</p></div>
+<div class="stage gate"><h3>6. Cổng</h3><p>qua thì gắn @champion</p></div>
+</div>
+<div class="row" style="margin-top:40px;gap:40px">
+<div class="card grow anim d2">
+<h3>Luật của cổng (nằm trong cấu hình, muốn đổi phải qua review)</h3>
+<table class="tbl" style="font-size:24px;margin-top:8px">
+<tr><td>Sai lệch tổng, ô tô và xe máy</td><td>≤ 15%</td></tr>
+<tr><td>Tương quan xe máy theo khung</td><td>r ≥ 0,85</td></tr>
+<tr><td>Recall xe máy phía xa camera</td><td>≥ 75%</td></tr>
+<tr><td>Bản INT8 lệch so với bản gốc</td><td>≤ 5 điểm %</td></tr>
+<tr><td>MAE xe máy so với champion</td><td>không tệ hơn 1 xe/khung</td></tr>
+</table>
+</div>
+<div class="col anim d3" style="width:520px;gap:24px">
+<div class="card cool"><h3>MLflow ghi lại</h3><p>tham số, dấu vân tay dữ liệu, git commit, metric, file model, lý do bị chặn</p></div>
+<div class="card"><h3>Một lệnh duy nhất</h3><p>chạy cả 6 bước, đăng ký model và thăng cấp nếu qua cổng</p></div>
+</div>
+</div>
+<div class="footer"><span>Nhóm ABNQ · DDM501.22</span><span>12</span></div>
+<aside>Pipeline sáu bước. Điểm quan trọng là bước cuối: model mới chỉ được gắn alias champion, tức được dùng thật, khi qua cổng kiểm định. Luật của cổng nằm trong file cấu hình được quản lý bằng Git, nên đổi luật cũng phải qua review. Luật recall phía xa đến trực tiếp từ đánh giá Responsible AI: đó là nhóm xe model yếu nhất.</aside>
+</section>

@@ -1,0 +1,15 @@
+<section id="problem">
+<p class="eyebrow">01 · Problem description</p>
+<h2>Why build a vehicle counter?</h2>
+<div class="grid3 anim d1" style="margin-bottom:32px">
+<div class="card"><h3>Business goal</h3><p>Turn Da Nang’s public traffic camera into numbers: how many cars and motorbikes are in the Tay Cau Rong junction, every 15 seconds, instead of counting by hand.</p></div>
+<div class="card"><h3>Success metrics</h3><p>Counts within ±10% of hand counts per class · one frame per camera within its 15 s slot · a stable gRPC service under 8-camera load.</p></div>
+<div class="card"><h3>Constraints</h3><p>CPU only, 2 cores, no GPU · motorbikes only 6–10 px wide · data stays on our machine · research use, no budget.</p></div>
+</div>
+<div class="grid2 anim d2">
+<div class="card"><h3>Baseline</h3><p>An off-the-shelf VisDrone detector, untuned: it <b>missed 76% of motorbikes</b> on our hand-counted frames. Manual counting works but does not scale past a few frames.</p></div>
+<div class="card hot"><h3>Is ML necessary?</h3><p>Yes. Hundreds of small, overlapping vehicles under changing light and shadows: rules or background subtraction cannot tell a motorbike from a car in that crowd.</p></div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Problem</span> · 3</span></div>
+<aside>The goal is density, not tracking: how many vehicles are in the counting zone at each sampled moment. The baseline number, minus 76 percent on motorbikes, is what made fine-tuning necessary.</aside>
+</section>

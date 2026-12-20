@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Lab 1 & Lab 2 individual report – Ho Khac Bac</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --navy: #13203A;
+  --paper: #F6F5F0;
+  --card: #FCFBF8;
+  --line: #DCD9CF;
+  --ink: #3F4759;
+  --muted: #5A6275;
+  --orange: #D9731A;
+  --orange-ink: #A8540F;
+  --orange-soft: #FBE6D2;
+  --blue: #3E6FB0;
+  --blue-soft: #E1EAF6;
+  --on-navy: #F3F1EA;
+  --on-navy-muted: #B9C3D8;
+  --on-navy-accent: #F2A25A;
+}
+
+section {
+  padding: 128px 128px 160px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Inter', Arial, sans-serif;
+  font-size: 28px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+}
+
+h1, h2, h3 { font-family: 'Be Vietnam Pro', Arial, sans-serif; color: var(--navy); margin: 0; }
+h2 { font-size: 52px; line-height: 1.15; font-weight: 700; margin: 0 0 40px; }
+h3 { font-size: 30px; line-height: 1.25; font-weight: 600; margin: 0 0 12px; }
+p { margin: 0; }
+
+.eyebrow {
+  font-family: 'Inter', Arial, sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--orange-ink);
+  margin: 0 0 16px;
+}
+
+.lead { font-size: 30px; line-height: 1.45; color: var(--ink); }
+.small { font-size: 24px; line-height: 1.4; color: var(--muted); }
+.mono { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; }
+.accent { color: var(--orange-ink); }
+
+.footer {
+  position: absolute;
+  left: 128px;
+  bottom: 64px;
+  width: 1664px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 24px;
+  color: var(--muted);
+}
+
+/* Layout helpers */
+.row { display: flex; gap: 40px; }
+.col { display: flex; flex-direction: column; gap: 20px; }
+.grow { flex: 1; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 32px; }
+.grid4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 28px; }
+
+.card {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 32px 36px;
+}
+.card p { font-size: 26px; line-height: 1.45; color: var(--ink); }
+.card .small { font-size: 24px; color: var(--muted); }
+.card.hot { background: var(--orange-soft); border-color: var(--orange); }
+.card.cool { background: var(--blue-soft); border-color: var(--blue); }
+.card.ink { background: var(--navy); border-color: var(--navy); }
+.card.ink h3 { color: var(--on-navy); }
+.card.ink p { color: var(--on-navy-muted); }
+
+.num {
+  font-family: 'Be Vietnam Pro', Arial, sans-serif;
+  font-size: 72px;
+  line-height: 1.05;
+  font-weight: 700;
+  color: var(--navy);
+  margin: 0 0 8px;
+}
+.card .num.hotnum, .num.hotnum { color: var(--orange-ink); }
+.lbl { font-size: 24px; line-height: 1.4; color: var(--muted); }
+
+.pill {
+  display: inline-block;
+  font-size: 24px;
+  font-weight: 600;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--navy);
+}
+
+/* Tables */
+table.tbl { border-collapse: collapse; width: 100%; font-size: 26px; }
+table.tbl th {
+  background: var(--navy);
+  color: var(--on-navy);
+  font-family: 'Inter', Arial, sans-serif;
+  font-weight: 600;
+  text-align: left;
+  padding: 14px 20px;
+}
+table.tbl td { padding: 13px 20px; border-bottom: 2px solid var(--line); color: var(--ink); }
+table.tbl tr.hl td { background: var(--orange-soft); color: var(--navy); font-weight: 600; }
+
+/* Dark slides: cover, dividers, demo, thanks */
+section.dark { background: var(--navy); color: var(--on-navy-muted); }
+section.dark h1, section.dark h2, section.dark h3 { color: var(--on-navy); }
+section.dark .eyebrow { color: var(--on-navy-accent); }
+section.dark .footer { color: var(--on-navy-muted); }
+section.dark .card { background: #1C2C4C; border-color: #2E4068; }
+section.dark .card h3 { color: var(--on-navy); }
+section.dark .card p { color: var(--on-navy-muted); }
+
+section.statement { background: var(--orange-soft); }
+
+.cover-title { font-size: 96px; line-height: 1.08; font-weight: 700; margin: 0 0 32px; }
+.divider-num {
+  font-family: 'Be Vietnam Pro', Arial, sans-serif;
+  font-size: 160px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--on-navy-accent);
+  margin: 0 0 24px;
+}
+.divider-title { font-size: 96px; line-height: 1.08; font-weight: 700; margin: 0 0 28px; }
+
+/* Table of contents */
+.toc-item { display: flex; gap: 32px; align-items: baseline; padding: 20px 0; border-bottom: 2px solid var(--line); }
+.toc-item .toc-n { font-family: 'Be Vietnam Pro', Arial, sans-serif; font-size: 44px; font-weight: 700; color: var(--orange-ink); width: 90px; }
+.toc-item .toc-t { font-family: 'Be Vietnam Pro', Arial, sans-serif; font-size: 36px; font-weight: 600; color: var(--navy); width: 560px; }
+.toc-item .toc-d { font-size: 26px; color: var(--muted); flex: 1; }
+
+/* Pipeline stages */
+.stages { display: flex; gap: 12px; }
+.stage {
+  flex: 1;
+  background: var(--navy);
+  border-radius: 12px;
+  padding: 22px 20px;
+}
+.stage h3 { color: var(--on-navy); font-size: 26px; margin: 0 0 6px; }
+.stage p { color: var(--on-navy-muted); font-size: 24px; line-height: 1.35; }
+.stage.gate { background: var(--orange); }
+.stage.gate h3 { color: #FFFFFF; }
+.stage.gate p { color: #FFF4E8; }
+
+.figure { background: #FFFFFF; border: 2px solid var(--line); border-radius: 12px; object-fit: contain; }
+
+/* Motion: content arrives quickly on each slide */
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.anim { animation: rise 0.5s ease-out both; }
+.d1 { animation-delay: 0.1s; }
+.d2 { animation-delay: 0.25s; }
+.d3 { animation-delay: 0.4s; }
+.d4 { animation-delay: 0.55s; }
+
+table.tbl.tight th { padding: 10px 18px; }
+table.tbl.tight td { padding: 9px 18px; }
+
+/* Classes on <p> inside cards must outrank `.card p` */
+.card .num { font-family: 'Be Vietnam Pro', Arial, sans-serif; font-size: 72px; line-height: 1.05; font-weight: 700; color: var(--navy); margin: 0 0 8px; }
+.card .num.hotnum { color: var(--orange-ink); }
+.card .lbl { font-size: 24px; line-height: 1.4; color: var(--muted); }
+.card .pill { display: inline-block; font-size: 24px; font-weight: 600; padding: 6px 18px; border-radius: 999px; background: var(--blue-soft); color: var(--navy); line-height: 1.4; }
+.card .eyebrow { font-size: 24px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--orange-ink); margin: 0 0 12px; }
+.card.ink .eyebrow, section.dark .card .eyebrow { color: var(--on-navy-accent); }
+.card .mono { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; }
+
+/* Lab report additions */
+.footer .tag { font-weight: 600; color: var(--orange-ink); }
+section.dark .footer .tag { color: var(--on-navy-accent); }
+.chips { display: flex; gap: 16px; flex-wrap: wrap; }
+.chip { display: flex; align-items: center; gap: 12px; background: #1C2C4C; border: 2px solid #2E4068; border-radius: 12px; padding: 10px 20px; }
+.chip p { font-size: 24px; color: var(--on-navy); margin: 0; }
+.chip .chip-id { font-family: 'JetBrains Mono', 'Courier New', monospace; color: var(--on-navy-accent); font-weight: 600; }
+.weights { display: grid; grid-template-columns: repeat(5, 1fr); gap: 24px; }
+.weight { border-top: 6px solid var(--orange); background: var(--card); border-radius: 0 0 16px 16px; padding: 24px 28px; border-left: 2px solid var(--line); border-right: 2px solid var(--line); border-bottom: 2px solid var(--line); }
+.weight .num { font-size: 64px; margin: 0 0 4px; }
+.weight p { font-size: 26px; color: var(--navy); font-weight: 600; line-height: 1.3; }
+section.dark .weight { background: #1C2C4C; border-color: #2E4068; border-top-color: var(--on-navy-accent); }
+section.dark .weight .num { color: var(--on-navy-accent); }
+section.dark .weight p { color: var(--on-navy); }
+.code { background: var(--navy); border-radius: 14px; padding: 24px 28px; }
+.code p { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; line-height: 1.45; color: var(--on-navy); white-space: nowrap; margin: 0; }
+.card .code p { color: var(--on-navy); font-size: 24px; }
+.code .c { color: var(--on-navy-muted); }
+.code .k { color: var(--on-navy-accent); }
+.bul { margin: 0; padding-left: 30px; }
+.bul li { font-size: 26px; line-height: 1.45; color: var(--ink); margin: 0 0 8px; }
+.card .bul li { font-size: 26px; }
+.card.ink .bul li { color: var(--on-navy-muted); }
+.flow { display: flex; align-items: stretch; gap: 0; }
+.flow .stage { border-radius: 12px; }
+.flow .arrow { width: 48px; display: flex; align-items: center; justify-content: center; }
+.flow .arrow p { font-size: 36px; color: var(--orange-ink); font-weight: 700; }
+.cap { font-size: 24px; color: var(--muted); line-height: 1.35; margin-top: 10px; }
+.big3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.big4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
+.rubric-row { display: grid; grid-template-columns: 520px 120px 1fr; gap: 24px; align-items: baseline; padding: 18px 0; border-bottom: 2px solid var(--line); }
+.rubric-row h3 { margin: 0; font-size: 30px; }
+.rubric-row .w { font-family: 'Be Vietnam Pro', Arial, sans-serif; font-size: 36px; font-weight: 700; color: var(--orange-ink); }
+.rubric-row .d { font-size: 26px; color: var(--ink); }
+
+@page { size: 1920px 1080px; margin: 0; }
+html, body { margin: 0; padding: 0; background: #2b2b2b; }
+section { width: 1920px; height: 1080px; box-sizing: border-box; position: relative; overflow: hidden;
+          margin: 0 auto 24px; break-after: page; }
+section > aside { display: none; }
+.anim { animation: none !important; }
+@media print { section { margin: 0; } }
+</style></head><body>
+<section id="cover" class="dark" data-transition="fade" style="padding:112px 128px 128px">
+<img src="assets/f73936108c421d8a4f4dbcb538b75afc.jpg" alt="Tay Cau Rong camera frame at 17:38 with detected vehicles: cars in green boxes, motorbikes in red, counting zone outlined in yellow" style="position:absolute;left:1072px;top:112px;width:720px;height:405px;object-fit:cover;border-radius:16px">
+<div style="width:880px" class="anim">
+<p class="eyebrow">DDM501 · AI DevOps · Individual Lab Report</p>
+<h1 class="cover-title" style="font-size:88px;margin-bottom:20px">Vehicle Counting at Tay Cau Rong</h1>
+<p style="font-size:32px;color:#F3F1EA;font-weight:600;margin-bottom:20px">Custom CV Detection · Acceleration · Batch Processing</p>
+<p style="font-size:26px;color:#B9C3D8;line-height:1.45">A containerized computer-vision pipeline that counts cars and motorbikes on a public Da Nang traffic camera: fine-tuned YOLO26 served over gRPC, then compiled to OpenVINO INT8 and batched across 8 cameras on a 2-core CPU.</p>
+</div>
+<div class="row anim d1" style="margin-top:36px;gap:20px">
+<div class="card" style="padding:18px 26px"><p style="font-size:24px;font-weight:600;color:#F3F1EA">LAB 1 · Detector + gRPC (5%)</p></div>
+<div class="card" style="padding:18px 26px"><p style="font-size:24px;font-weight:600;color:#F3F1EA">LAB 2 · Acceleration (15%)</p></div>
+</div>
+<div style="position:absolute;left:1072px;top:548px;width:720px" class="anim d2">
+<p class="eyebrow" style="margin-bottom:12px">4 target classes</p>
+<div class="chips">
+<div class="chip"><p class="chip-id">0</p><p>car</p></div>
+<div class="chip"><p class="chip-id">1</p><p>motorbike</p></div>
+<div class="chip"><p class="chip-id">2</p><p>bus</p></div>
+<div class="chip"><p class="chip-id">3</p><p>truck</p></div>
+</div>
+<p style="font-size:24px;color:#B9C3D8;margin-top:16px">Data: 30 hand-corrected tiles from camera 0511.vn · YOLO26s · CPU only · Docker · OpenVINO · ONNX Runtime</p>
+</div>
+<div style="position:absolute;left:128px;bottom:96px;width:1664px" class="anim d3">
+<p style="font-size:28px;color:#F3F1EA;font-weight:600">Ho Khac Bac · Team ABNQ: Ho Khac Bac · Dang Thanh Nhan · Le Trong Quang · Nguyen Viet Anh</p>
+<p style="font-size:26px;color:#B9C3D8">Instructor: Tuan Pham · DDM501.22 · FPT School of Business &amp; Technology · December 2026</p>
+</div>
+<aside>Individual report for Lab 1 and Lab 2 of DDM501. Our team built one system across both labs: a vehicle counter for the Tay Cau Rong intersection in Da Nang, from a public traffic camera.</aside>
+</section>
+<section id="map">
+<p class="eyebrow">Report map</p>
+<h2>What this report covers</h2>
+<div class="grid2 anim d1" style="column-gap:64px;row-gap:0">
+<div class="toc-item"><p class="toc-n" style="width:70px">1</p><div><h3 style="margin:0 0 4px">Problem &amp; Scenario</h3><p class="small">Counting goal, camera, constraints, why ML</p></div></div>
+<div class="toc-item"><p class="toc-n" style="width:70px">5</p><div><h3 style="margin:0 0 4px">Containerization</h3><p class="small">Docker, Compose, integration tests</p></div></div>
+<div class="toc-item"><p class="toc-n" style="width:70px">2</p><div><h3 style="margin:0 0 4px">Solution &amp; Data</h3><p class="small">Microservices, gRPC, tiled dataset</p></div></div>
+<div class="toc-item"><p class="toc-n" style="width:70px">6</p><div><h3 style="margin:0 0 4px">Acceleration</h3><p class="small">ONNX and OpenVINO, FP16 and INT8 export</p></div></div>
+<div class="toc-item"><p class="toc-n" style="width:70px">3</p><div><h3 style="margin:0 0 4px">Fine-tune YOLO26</h3><p class="small">Training on CPU, monitoring, evaluation</p></div></div>
+<div class="toc-item"><p class="toc-n" style="width:70px">7</p><div><h3 style="margin:0 0 4px">Batch &amp; Multi-stream</h3><p class="small">DetectBatch, 8 cameras, benchmark</p></div></div>
+<div class="toc-item"><p class="toc-n" style="width:70px">4</p><div><h3 style="margin:0 0 4px">Inference &amp; Ingestion</h3><p class="small">gRPC server, RTSP module, error handling</p></div></div>
+<div class="toc-item"><p class="toc-n" style="width:70px">8</p><div><h3 style="margin:0 0 4px">Deployment &amp; Reflection</h3><p class="small">How it runs, my part, limits, next steps</p></div></div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Overview</span> · 2</span></div>
+<aside>Eight parts, in the same order as the two labs: the problem and data first, then Lab 1, then Lab 2, then deployment and reflection.</aside>
+</section>
+<section id="problem">
+<p class="eyebrow">01 · Problem description</p>
+<h2>Why build a vehicle counter?</h2>
+<div class="grid3 anim d1" style="margin-bottom:32px">
+<div class="card"><h3>Business goal</h3><p>Turn Da Nang’s public traffic camera into numbers: how many cars and motorbikes are in the Tay Cau Rong junction, every 15 seconds, instead of counting by hand.</p></div>
+<div class="card"><h3>Success metrics</h3><p>Counts within ±10% of hand counts per class · one frame per camera within its 15 s slot · a stable gRPC service under 8-camera load.</p></div>
+<div class="card"><h3>Constraints</h3><p>CPU only, 2 cores, no GPU · motorbikes only 6–10 px wide · data stays on our machine · research use, no budget.</p></div>
+</div>
+<div class="grid2 anim d2">
+<div class="card"><h3>Baseline</h3><p>An off-the-shelf VisDrone detector, untuned: it <b>missed 76% of motorbikes</b> on our hand-counted frames. Manual counting works but does not scale past a few frames.</p></div>
+<div class="card hot"><h3>Is ML necessary?</h3><p>Yes. Hundreds of small, overlapping vehicles under changing light and shadows: rules or background subtraction cannot tell a motorbike from a car in that crowd.</p></div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Problem</span> · 3</span></div>
+<aside>The goal is density, not tracking: how many vehicles are in the counting zone at each sampled moment. The baseline number, minus 76 percent on motorbikes, is what made fine-tuning necessary.</aside>
+</section>
+<section id="scenario">
+<p class="eyebrow">01 · Scenario</p>
+<h2>One public camera, a 2-core CPU, two services</h2>
+<div class="row" style="gap:48px">
+<div class="grow col anim d1" style="gap:24px">
+<p class="lead">We pull the 0511.vn camera’s RTSP stream and run detection on a 2-core CPU, so the design must stay light.</p>
+<div class="card"><p class="eyebrow">1 · StreamIngestion service</p><p>Reads RTSP over TCP, samples a frame every 15 s, downsizes to 1290×725, JPEG-encodes and calls inference. Reconnects on its own.</p></div>
+<div class="card"><p class="eyebrow">2 · ObjectDetectionInference service</p><p>Hosts fine-tuned YOLO26s behind a gRPC server; tiles the frame, detects, counts vehicles inside the counting zone and returns boxes plus counts.</p></div>
+</div>
+<div class="col anim d2" style="width:600px;gap:24px">
+<div class="card ink" style="padding:28px 32px"><h3>Why decouple?</h3><ul class="bul"><li>I/O vs compute: decoding never blocks the model</li><li>Scale cameras without touching the model</li><li>Each service sized for its own bottleneck</li><li>Swap the model runtime (Lab 2) behind the same contract</li></ul></div>
+<div class="card hot"><p class="eyebrow">Scale target</p><p class="num" style="font-size:52px">1 → 8 cameras</p><p class="lbl">Lab 1: one stream · Lab 2: eight per batch</p></div>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Scenario</span> · 4</span></div>
+<aside>Same split as the lab brief, applied to our camera. The contract between the two services stays the same in Lab 2; only the engine behind it changes.</aside>
+</section>
+<section id="solution">
+<p class="eyebrow">02 · Solution</p>
+<h2>Two-service streaming architecture</h2>
+<div class="flow anim d1" style="margin-bottom:36px">
+<div class="stage"><h3>Camera</h3><p>0511.vn RTSP, or 8 replayed streams via MediaMTX</p></div>
+<div class="arrow"><p>→</p></div>
+<div class="stage"><h3>Ingestion</h3><p>decode · sample 15 s · 1290×725 · JPEG q85</p></div>
+<div class="arrow"><p>→</p></div>
+<div class="stage gate"><h3>gRPC / HTTP2</h3><p>Protobuf bytes on the wire, port 50051</p></div>
+<div class="arrow"><p>→</p></div>
+<div class="stage"><h3>Inference</h3><p>YOLO26s · 4 tiles · NMS · counting zone</p></div>
+<div class="arrow"><p>→</p></div>
+<div class="stage"><h3>Counts</h3><p>CSV per frame, boxes and roi_counts</p></div>
+</div>
+<div class="grid2 anim d2">
+<div class="card"><p class="eyebrow">stream_ingestion/</p><ul class="bul"><li>OpenCV capture of RTSP over TCP</li><li>Frame sampling on a fixed clock</li><li>Reconnect with backoff 1–2–4–8 s</li><li>Lab 2: one thread per camera + client batching</li></ul></div>
+<div class="card"><p class="eyebrow">inference_service/</p><ul class="bul"><li>gRPC server: Detect, StreamDetect, HealthCheck</li><li>Tiling: 4 tiles of 240×250, upscaled 2×</li><li>Per-class thresholds: car 0.45, others 0.25</li><li>Lab 2: DetectBatch + automatic engine choice</li></ul></div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Solution</span> · 5</span></div>
+<aside>Data flows left to right. The orange box is the contract both labs share. Inside inference, tiling is what makes small motorbikes detectable.</aside>
+</section>
+<section id="transport">
+<p class="eyebrow">02 · Transport</p>
+<h2>Why gRPC, not REST, for video frames</h2>
+<div class="grid2 anim d1" style="margin-bottom:32px">
+<div class="card"><h3>HTTP/1.1 REST: the bottleneck</h3><ul class="bul"><li>Base64 or multipart image payloads grow by about a third</li><li>One request per connection at a time stalls frames</li><li>Text JSON, no enforced schema</li></ul></div>
+<div class="card cool"><h3>gRPC: HTTP/2 + Protobuf</h3><ul class="bul"><li>Raw JPEG bytes in a binary message</li><li>Many calls multiplexed over one TCP connection</li><li>Typed contract, client stubs generated from detector.proto</li></ul></div>
+</div>
+<div class="row anim d2" style="gap:32px;align-items:stretch">
+<div class="code grow"><p><span class="k">service</span> Detector {</p><p>&nbsp;&nbsp;<span class="k">rpc</span> Detect (DetectRequest) <span class="k">returns</span> (DetectResponse);</p><p>&nbsp;&nbsp;<span class="k">rpc</span> StreamDetect (<span class="k">stream</span> DetectRequest) <span class="k">returns</span> (<span class="k">stream</span> DetectResponse);</p><p>&nbsp;&nbsp;<span class="k">rpc</span> HealthCheck (HealthCheckRequest) <span class="k">returns</span> (HealthCheckResponse);</p><p>&nbsp;&nbsp;<span class="c">// added in Lab 2</span></p><p>&nbsp;&nbsp;<span class="k">rpc</span> DetectBatch (DetectBatchRequest) <span class="k">returns</span> (DetectBatchResponse);</p><p>}</p></div>
+<div class="card hot" style="width:440px"><p>Each response carries detections, <b>roi_counts</b> per class, image size and <b>inference_ms</b>, so the client logs counts without parsing boxes.</p></div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Transport</span> · 6</span></div>
+<aside>The proto is the single source of truth; CI checks that the generated Python files still match it. DetectBatch was added in Lab 2 without breaking the Lab 1 calls.</aside>
+</section>
+<section id="data">
+<p class="eyebrow">03 · Data collection</p>
+<h2>Dataset: our own camera, tiled and hand-corrected</h2>
+<div class="row" style="gap:48px">
+<div class="col anim d1" style="width:880px;gap:20px">
+<div class="card"><h3>Source · 0511.vn Tay Cau Rong camera</h3><p>15 frames cut into 30 tiles of 480×500 around the junction. A VisDrone model pre-labelled them; we corrected every box by hand in CVAT. Separate test set: 9 full frames, 650 vehicles hand-counted.</p></div>
+<div class="big3">
+<div class="card" style="padding:20px 28px"><p class="num" style="font-size:52px">24</p><p class="lbl">train tiles</p></div>
+<div class="card" style="padding:20px 28px"><p class="num" style="font-size:52px">6</p><p class="lbl">val tiles</p></div>
+<div class="card" style="padding:20px 28px"><p class="num" style="font-size:52px">803</p><p class="lbl">boxes</p></div>
+</div>
+<table class="tbl tight"><tr><th>Class</th><th>Boxes</th><th>Note</th></tr>
+<tr><td>motorbike</td><td>474</td><td>6–10 px wide in the full frame</td></tr>
+<tr><td>car</td><td>317</td><td></td></tr>
+<tr><td>truck · bus</td><td>10 · 2</td><td>too few to learn reliably</td></tr></table>
+</div>
+<div class="grow anim d2">
+<img src="assets/4e9d98cf5500139fce3400987cf01684.jpg" alt="Ultralytics training mosaic of camera tiles with labelled boxes: cars and motorbikes" class="figure" style="width:100%;height:600px;object-fit:contain;background:#FCFBF8">
+<p class="cap">Training mosaic from our tiles (Ultralytics), YOLO label format: class x_center y_center width height, normalized 0–1.</p>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Data</span> · 7</span></div>
+<aside>The dataset is small on purpose: it is our real camera, and every box was checked by a person. The hand-counted evaluation frames are separate from training and matter more than mAP for a counter.</aside>
+</section>
+<section id="lab1" class="dark" data-transition="fade">
+<p class="eyebrow">Lab 1 · Weight 5%</p>
+<h1 class="divider-title" style="font-size:80px;width:1400px">Custom CV Object Detection with YOLO26</h1>
+<p class="lead" style="color:#B9C3D8;width:1400px;margin-bottom:56px">Fine-tune a YOLO26 vehicle detector, expose it through a gRPC inference server fed by a stream-ingestion module, containerize with Docker and validate with pytest.</p>
+<div class="weights anim d1">
+<div class="weight"><p class="num">25%</p><p>Working ML Model</p></div>
+<div class="weight"><p class="num">25%</p><p>gRPC Inference</p></div>
+<div class="weight"><p class="num">20%</p><p>Stream Ingestion</p></div>
+<div class="weight"><p class="num">15%</p><p>Docker &amp; Orchestration</p></div>
+<div class="weight"><p class="num">15%</p><p>Docs &amp; Quality</p></div>
+</div>
+<p style="font-size:26px;color:#B9C3D8;margin-top:40px">Tasks: environment · dataset · fine-tune · gRPC services · containerize &amp; test</p>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 1</span> · 8</span></div>
+<aside>Lab 1 rubric weights, from the lab brief. The next eight slides follow these five criteria in order.</aside>
+</section>
+<section id="finetune">
+<p class="eyebrow">Lab 1 · Fine-tune (Task 3)</p>
+<h2>Training YOLO26s on a 2-core CPU</h2>
+<div class="row" style="gap:48px">
+<div class="grow col anim d1" style="gap:24px">
+<div class="card"><h3>Training configuration</h3><ul class="bul">
+<li><b>Base</b> YOLO26s initialised from VisDrone weights (aerial traffic)</li>
+<li><b>Freeze</b> first 10 layers · AdamW · lr0 0.002</li>
+<li><b>Image</b> 640 · batch 8 · 60 epochs · patience 20 · seed 0</li>
+<li><b>Device</b> Intel Xeon 2.1 GHz, 2 vCPU, no GPU</li>
+<li><b>Time</b> 20.7 minutes for all 60 epochs</li></ul></div>
+<div class="code"><p><span class="c"># train_yolo26.py</span></p><p>python train_yolo26.py --device cpu --promote</p></div>
+</div>
+<div class="col anim d2" style="width:620px;gap:24px">
+<div class="card hot"><h3>Why YOLO26s, not Nano?</h3><p>Motorbikes are 6–10 px wide. The Small model keeps more detail for tiny objects; after Lab 2’s INT8 export it is still 10× faster than we need.</p></div>
+<div class="card cool"><h3>Why start from VisDrone?</h3><p>VisDrone already knows top-down traffic. Fine-tuning only adapts it to our camera angle, shadows and density, which 30 tiles can do.</p></div>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 1</span> · 9</span></div>
+<aside>An earlier Colab run stopped at epoch 21 and missed 72 percent of motorbikes, so we had to multiply counts by 3.5. Training the full 60 epochs in the repo removed that correction factor.</aside>
+</section>
+<section id="training">
+<p class="eyebrow">Lab 1 · Monitoring</p>
+<h2>Monitoring the training run</h2>
+<div class="row" style="gap:48px">
+<div class="grow anim d1">
+<img src="assets/36c1f93fb7f0d72eab5e5640634c7e45.png" alt="Ultralytics results.png: training and validation box, class and L1 losses falling over 60 epochs; precision, recall, mAP50 and mAP50-95 rising" class="figure" style="width:100%;height:600px">
+<p class="cap">results.png: losses and metrics per epoch, 60 epochs.</p>
+</div>
+<div class="col anim d2" style="width:540px;gap:24px">
+<div class="card"><h3>What we track</h3><ul class="bul">
+<li><b>results.csv</b> losses + mAP every epoch</li>
+<li><b>Curves</b> PR, F1, confusion matrix</li>
+<li><b>best.pt</b> kept by fitness</li>
+<li><b>Early stop</b> patience 20</li></ul></div>
+<div class="card cool"><h3>Reading the curves</h3><p>Train and val losses fall together, so no clear overfit. mAP50 climbs from about 0.5 to about 0.81 and flattens after epoch 40.</p></div>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 1</span> · 10</span></div>
+<aside>All curves are in runs/train in the repo. Validation loss keeps falling with training loss, which is what we want with only 24 training tiles.</aside>
+</section>
+<section id="evaluation">
+<p class="eyebrow">Lab 1 · Evaluation (25%)</p>
+<h2>Validation and count accuracy</h2>
+<div class="big4 anim d1" style="margin-bottom:28px">
+<div class="card"><p class="num">0.808</p><p class="lbl">mAP@50, 6 val tiles</p></div>
+<div class="card"><p class="num">0.615</p><p class="lbl">mAP@50-95</p></div>
+<div class="card hot"><p class="num hotnum">−7%</p><p class="lbl">motorbike count vs hand count (was −76%)</p></div>
+<div class="card hot"><p class="num hotnum">+8%</p><p class="lbl">car count vs hand count</p></div>
+</div>
+<div class="row anim d2" style="gap:40px">
+<div class="grow">
+<table class="tbl tight"><tr><th>Class</th><th>P</th><th>R</th><th>mAP50</th><th>mAP50-95</th></tr>
+<tr class="hl"><td>all</td><td>0.449</td><td>0.796</td><td>0.808</td><td>0.615</td></tr>
+<tr><td>car</td><td>0.624</td><td>0.924</td><td>0.896</td><td>0.702</td></tr>
+<tr><td>motorbike</td><td>0.364</td><td>0.890</td><td>0.774</td><td>0.452</td></tr>
+<tr><td>truck</td><td>0.358</td><td>0.575</td><td>0.752</td><td>0.690</td></tr></table>
+</div>
+<div class="grow">
+<table class="tbl tight"><tr><th>9 frames, 650 vehicles</th><th>Model / hand</th><th>MAE</th><th>r</th></tr>
+<tr><td>car</td><td>240 / 223</td><td>2.1</td><td>0.99</td></tr>
+<tr><td>motorbike</td><td>399 / 427</td><td>10.7</td><td>0.92</td></tr></table>
+<p class="small" style="margin-top:20px">P and R are at Ultralytics’ max-F1 threshold; in service each class has its own threshold. The car threshold 0.45 was tuned on these 9 frames, so +8% may be slightly optimistic.</p>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 1</span> · 11</span></div>
+<aside>For a counter, the hand-counted frames are the real test. Fine-tuning plus tiling took motorbikes from minus 76 percent to minus 7 percent. Per-frame correlation is 0.99 for cars and 0.92 for motorbikes.</aside>
+</section>
+<section id="grpc">
+<p class="eyebrow">Lab 1 · gRPC service (25%)</p>
+<h2>Inference server and proto contract</h2>
+<div class="row" style="gap:40px">
+<div class="code anim d1" style="width:820px"><p><span class="c">// protos/detector.proto (Lab 1 part)</span></p><p><span class="k">message</span> DetectRequest {</p><p>&nbsp;&nbsp;bytes image = 1;       <span class="c">// JPEG frame</span></p><p>&nbsp;&nbsp;string camera_id = 2;</p><p>&nbsp;&nbsp;int64 frame_id = 3;</p><p>&nbsp;&nbsp;float confidence = 5;  <span class="c">// 0 = per-class default</span></p><p>}</p><p><span class="k">message</span> DetectResponse {</p><p>&nbsp;&nbsp;repeated Detection detections = 3;</p><p>&nbsp;&nbsp;map&lt;string, int32&gt; roi_counts = 4;</p><p>&nbsp;&nbsp;int32 image_width = 5;</p><p>&nbsp;&nbsp;int32 image_height = 6;</p><p>&nbsp;&nbsp;float inference_ms = 7;</p><p>}</p></div>
+<div class="grow col anim d2" style="gap:24px">
+<div class="card"><h3>Server</h3><ul class="bul"><li>Thread-pool gRPC server on [::]:50051</li><li>Detect, bidirectional StreamDetect, HealthCheck</li><li>HealthCheck returns model path, device, classes</li></ul></div>
+<div class="card hot"><h3>Error handling &amp; status codes</h3><ul class="bul"><li>Empty, truncated or tiny image → INVALID_ARGUMENT</li><li>Confidence outside [0, 1) → INVALID_ARGUMENT</li><li>Failure inside the model → INTERNAL, server stays up</li></ul></div>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 1</span> · 12</span></div>
+<aside>Bad input is rejected with a precise gRPC status, never a crash. Each of these cases has its own test in tests/test_grpc.py.</aside>
+</section>
+<section id="ingestion">
+<p class="eyebrow">Lab 1 · Stream ingestion (20%)</p>
+<h2>Resilient stream ingestion module</h2>
+<div class="flow anim d1" style="margin-bottom:36px">
+<div class="stage"><h3>Decode</h3><p>cv2.VideoCapture, RTSP over TCP</p></div>
+<div class="arrow"><p>→</p></div>
+<div class="stage"><h3>Sample</h3><p>one frame every 15 s</p></div>
+<div class="arrow"><p>→</p></div>
+<div class="stage"><h3>Downscale</h3><p>resize to 1290×725</p></div>
+<div class="arrow"><p>→</p></div>
+<div class="stage"><h3>JPEG encode</h3><p>quality 85, small payload</p></div>
+<div class="arrow"><p>→</p></div>
+<div class="stage gate"><h3>gRPC send</h3><p>Detect → counts to CSV</p></div>
+</div>
+<div class="grid2 anim d2">
+<div class="card hot"><h3>Resilience</h3><ul class="bul"><li>Lost stream → reconnect with backoff 1, 2, 4, 8 s</li><li>Inference down → frame logged and skipped, no crash</li><li>Optional reconnect limit; 0 keeps trying forever</li></ul></div>
+<div class="card"><h3>Configuration by environment</h3><ul class="bul"><li>RTSP_URL, INFERENCE_ADDR, FRAME_WIDTH / HEIGHT</li><li>JPEG_QUALITY, OUTPUT_CSV, MAX_FRAMES</li><li>Same module reads an MP4 file for offline runs</li></ul></div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 1</span> · 13</span></div>
+<aside>The module keeps reading the stream between samples so the next frame is fresh, not a buffered old one. Reconnect and dead-server behaviour are covered by tests.</aside>
+</section>
+<section id="docker">
+<p class="eyebrow">Lab 1 · Containerization (15%)</p>
+<h2>Docker Compose orchestration</h2>
+<div class="row" style="gap:40px">
+<div class="code anim d1" style="width:820px"><p><span class="c"># docker-compose.yml (Lab 1)</span></p><p><span class="k">services:</span></p><p>&nbsp;&nbsp;rtsp-server:   <span class="c"># MediaMTX 1.22.1</span></p><p>&nbsp;&nbsp;camera-sim:    <span class="c"># target: camera-sim</span></p><p>&nbsp;&nbsp;inference:     <span class="c"># target: inference, :50051</span></p><p>&nbsp;&nbsp;&nbsp;&nbsp;<span class="c"># Dockerfile HEALTHCHECK calls the HealthCheck RPC</span></p><p>&nbsp;&nbsp;ingestion:     <span class="c"># target: ingestion</span></p><p>&nbsp;&nbsp;&nbsp;&nbsp;depends_on:</p><p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;inference: { condition: service_healthy }</p><p><span class="k">networks:</span></p><p>&nbsp;&nbsp;backend: { driver: bridge, internal: true }</p></div>
+<div class="grow col anim d2" style="gap:24px">
+<div class="card"><h3>One Dockerfile, three targets</h3><p>A shared base (Python 3.11, gRPC, compiled proto) and three run targets: inference, ingestion, camera-sim.</p></div>
+<div class="card cool"><h3>Startup order and isolation</h3><p>Ingestion waits until inference reports healthy. All services sit on an internal bridge network.</p></div>
+<div class="card hot"><h3>One command</h3><p class="mono" style="color:#13203A">docker compose up --build</p></div>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 1</span> · 14</span></div>
+<aside>The camera simulator replays real footage from the junction through MediaMTX, so the whole Lab 1 stack runs offline with one command.</aside>
+</section>
+<section id="testing">
+<p class="eyebrow">Lab 1 · Testing</p>
+<h2>Integration tests on a real detector</h2>
+<div class="row" style="gap:40px">
+<div class="grow anim d1">
+<img src="assets/f73936108c421d8a4f4dbcb538b75afc.jpg" alt="Camera frame at 17:38 after inference: cars boxed in green, motorbikes in red, counting zone outlined in yellow" class="figure" style="width:100%;height:540px;object-fit:cover">
+<p class="cap">Output for one frame at 17:38: cars green, motorbikes red, counting zone yellow.</p>
+</div>
+<div class="col anim d2" style="width:700px;gap:24px">
+<div class="card"><h3>tests/test_grpc.py · 16 tests</h3><ul class="bul">
+<li><b>Happy path</b> real frame → 4 custom classes, valid boxes</li>
+<li><b>Stream</b> StreamDetect answers every frame in order</li>
+<li><b>Bad input</b> empty, truncated, tiny image, bad confidence → INVALID_ARGUMENT</li>
+<li><b>Resilience</b> unreachable server, dead camera, backoff cap</li>
+<li><b>End to end</b> video in → counts in CSV</li></ul></div>
+<div class="card cool"><p>Runs with the pytest-grpc fake server, so no Docker is needed in CI. Status codes are asserted, not just exceptions.</p></div>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 1</span> · 15</span></div>
+<aside>Sixteen tests counting the parametrized cases. They load the real model, so a regression in the detector shows up as a failing test.</aside>
+</section>
+<section id="lab1-summary">
+<p class="eyebrow">Lab 1 · Summary</p>
+<h2>Deliverables: rubric coverage</h2>
+<div class="anim d1">
+<div class="rubric-row"><h3>Working ML Model</h3><p class="w">25%</p><p class="d">best.pt · mAP@50 0.808 · counts within −7% / +8% of hand counts · curves logged</p></div>
+<div class="rubric-row"><h3>gRPC Inference Server</h3><p class="w">25%</p><p class="d">detector.proto · Detect, StreamDetect, HealthCheck · INVALID_ARGUMENT and INTERNAL</p></div>
+<div class="rubric-row"><h3>Stream Ingestion</h3><p class="w">20%</p><p class="d">RTSP over TCP · resize · JPEG · reconnect with 1–2–4–8 s backoff</p></div>
+<div class="rubric-row"><h3>Docker &amp; Orchestration</h3><p class="w">15%</p><p class="d">multi-target Dockerfile · Compose with health-gated start · internal bridge network</p></div>
+<div class="rubric-row"><h3>Documentation &amp; Quality</h3><p class="w">15%</p><p class="d">README with diagram and error-code table · ruff check and format pass · typed, docstrings · 16 tests</p></div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 1</span> · 16</span></div>
+<aside>Every Lab 1 criterion is covered. The one deliberate change from the brief is YOLO26s instead of Nano, for the small motorbikes.</aside>
+</section>
+<section id="lab2" class="dark" data-transition="fade">
+<p class="eyebrow">Lab 2 · Weight 15% · Prereq: Lab 1</p>
+<h1 class="divider-title" style="font-size:80px;width:1400px">Inference Acceleration &amp; Batch Processing</h1>
+<p class="lead" style="color:#B9C3D8;width:1400px;margin-bottom:56px">Scale-up scenario: the gateway now serves 8 cameras. Compile YOLO26 to an optimised runtime at reduced precision, batch gRPC requests, and benchmark latency against throughput.</p>
+<div class="weights anim d1">
+<div class="weight"><p class="num">25%</p><p>Model Optimization</p></div>
+<div class="weight"><p class="num">25%</p><p>Batched Server</p></div>
+<div class="weight"><p class="num">20%</p><p>Multi-Stream</p></div>
+<div class="weight"><p class="num">20%</p><p>Stress Benchmark</p></div>
+<div class="weight"><p class="num">10%</p><p>Docs &amp; Quality</p></div>
+</div>
+<p style="font-size:26px;color:#B9C3D8;margin-top:40px">Our hardware: Intel Xeon 2.1 GHz, 2 vCPU with AVX-512 VNNI and AMX, 7.8 GB RAM, no GPU.</p>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 2</span> · 17</span></div>
+<aside>Lab 2 rubric weights from the brief. The key fact for everything that follows: we have no GPU, only two CPU cores.</aside>
+</section>
+<section id="runtimes">
+<p class="eyebrow">Lab 2 · Runtime acceleration</p>
+<h2>Three runtimes, one engine picked automatically</h2>
+<div class="grid3 anim d1" style="margin-bottom:32px">
+<div class="card hot"><p class="eyebrow">Intel OpenVINO · our choice</p><ul class="bul"><li>Tuned for Intel CPUs</li><li>Uses AVX-512 VNNI and AMX</li><li>INT8 via NNCF quantization</li></ul></div>
+<div class="card"><p class="eyebrow">ONNX Runtime</p><ul class="bul"><li>Cross-platform engine</li><li>FP32 export with dynamic batch</li><li>Always-available fallback</li></ul></div>
+<div class="card"><p class="eyebrow">NVIDIA TensorRT</p><ul class="bul"><li>Layer fusion, kernel tuning</li><li>FP16 engine via Dockerfile.gpu</li><li>Code ready, not run: no GPU</li></ul></div>
+</div>
+<div class="card cool anim d2"><h3>Automatic engine choice in the server</h3><p>ENGINE=auto tries, in order: <b>TensorRT FP16</b> (if CUDA) → <b>OpenVINO INT8</b> → OpenVINO FP16 → OpenVINO FP32 → ONNX FP32 → ONNX FP16 → PyTorch. The order comes from our own benchmark, and HealthCheck reports which engine is serving.</p></div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 2</span> · 18</span></div>
+<aside>PyTorch's eager graph adds Python overhead and unfused layers. Compiling ahead of time removes that. On this CPU OpenVINO is the clear winner, so it sits first after TensorRT.</aside>
+</section>
+<section id="batching">
+<p class="eyebrow">Lab 2 · Why batching</p>
+<h2>Batching pays on GPUs; on 2 CPU cores it does not</h2>
+<div class="grid2 anim d1" style="margin-bottom:32px">
+<div class="card"><h3>The theory (GPU)</h3><ul class="bul"><li>One 640² tile leaves thousands of GPU cores idle</li><li>A batch of N frames → one forward pass</li><li>Host-to-device copies are amortised</li></ul></div>
+<div class="card hot"><h3>Our hardware (2 CPU cores)</h3><ul class="bul"><li>Each frame is already a batch of <b>4 tiles</b></li><li>4 tiles keep both cores busy</li><li>More frames → latency grows almost linearly</li></ul></div>
+</div>
+<div class="big3 anim d2">
+<div class="card"><p class="eyebrow">Batch 1</p><p class="num" style="font-size:56px">170 ms</p><p class="lbl">per frame, OpenVINO INT8</p></div>
+<div class="card"><p class="eyebrow">Batch 8</p><p class="num" style="font-size:56px">167 ms</p><p class="lbl">per frame: same throughput, 1.34 s per batch</p></div>
+<div class="card cool"><p class="eyebrow">What batching buys here</p><p class="num" style="font-size:56px">8 → 1</p><p class="lbl">network calls per 15 s tick for 8 cameras</p></div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 2</span> · 19</span></div>
+<aside>We expected batching to raise throughput, as in the lecture. Measuring showed it does not on this CPU. We kept it anyway because one call for eight cameras is simpler and cheaper on the network, and it will pay off on a GPU.</aside>
+</section>
+<section id="export">
+<p class="eyebrow">Lab 2 · Optimization (25%)</p>
+<h2>Export to FP16 and INT8 without losing count accuracy</h2>
+<div class="row" style="gap:40px">
+<div class="grow anim d1">
+<table class="tbl tight"><tr><th>Format</th><th>Size (MB)</th><th>vs FP32</th><th>Car count</th><th>Motorbike count</th></tr>
+<tr><td>ONNX FP32</td><td>36.8</td><td>100%</td><td>+8%</td><td>−7%</td></tr>
+<tr><td>ONNX FP16</td><td>18.7</td><td>51%</td><td>+8%</td><td>−7%</td></tr>
+<tr><td>OpenVINO FP32</td><td>36.5</td><td>100%</td><td>+7%</td><td>−9%</td></tr>
+<tr><td>OpenVINO FP16</td><td>18.6</td><td>51%</td><td>+7%</td><td>−9%</td></tr>
+<tr class="hl"><td>OpenVINO INT8 · serving</td><td>9.9</td><td>27%</td><td>+8%</td><td>−6%</td></tr>
+<tr><td>TensorRT FP16</td><td colspan="4">built only on an NVIDIA GPU (Dockerfile.gpu)</td></tr></table>
+<p class="small" style="margin-top:16px">Count error vs 650 hand-counted vehicles on 9 frames. Every export is re-checked on the same frames.</p>
+</div>
+<div class="col anim d2" style="width:520px;gap:24px">
+<div class="card hot"><p class="num hotnum" style="font-size:64px">3.7× smaller</p><p class="lbl">INT8 9.9 MB vs FP32 36.5 MB; motorbike correlation 0.92 → 0.89</p></div>
+<div class="card"><h3>INT8 with NNCF</h3><p>Post-training quantization, calibrated on our 30 dataset tiles. Export took 24.9 s.</p></div>
+<div class="code"><p>python export_accelerated.py \</p><p>&nbsp;&nbsp;--targets openvino_int8</p></div>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 2</span> · 20</span></div>
+<aside>Size is verified per format, as the rubric asks. The point of re-running the hand-counted frames after each export is that a fast model that counts wrong is useless.</aside>
+</section>
+<section id="multistream">
+<p class="eyebrow">Lab 2 · Batch &amp; Multi-stream (45%)</p>
+<h2>Batched server + 8-camera ingestion</h2>
+<div class="row" style="gap:40px">
+<div class="grow col anim d1" style="gap:24px">
+<div class="card"><h3>Batched inference server (25%)</h3><ul class="bul">
+<li><b>DetectBatch</b> takes 1–8 frames, any mix of cameras</li>
+<li>All tiles of all frames go through the model in one call</li>
+<li>One corrupt frame gets an <b>error</b> field; the rest still return</li>
+<li>Empty or oversized batch → INVALID_ARGUMENT</li></ul></div>
+<div class="card"><h3>Multi-stream ingestion (20%)</h3><ul class="bul">
+<li>8 RTSP cameras replay real footage, 37 s apart</li>
+<li>One thread per camera keeps its stream drained</li>
+<li>All cameras sample on the same 15 s clock</li>
+<li>Send when the batch is full or MAX_WAIT_MS passes</li>
+<li>Bounded queue: overflow frames are dropped and counted</li></ul></div>
+</div>
+<div class="anim d2" style="width:720px">
+<img src="assets/44fe5d0fdb1d1acc355ac376a5b05662.jpg" alt="Live viewer page: one camera stream playing, the latest analysed frame with counts, and a grid of the 8 cameras with car and motorbike counts" class="figure" style="width:720px;height:518px;object-fit:cover;object-position:top">
+<p class="cap">8 cameras → one DetectBatch every 15 s; per-camera counts shown in a live viewer page.</p>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 2</span> · 21</span></div>
+<aside>Sampling on a shared clock is what makes the eight frames of one tick arrive together and leave in one batch. A dropped camera does not hold the others back because of the max-wait timeout.</aside>
+</section>
+<section id="benchmark">
+<p class="eyebrow">Lab 2 · Performance testing (20%)</p>
+<h2>OpenVINO is 5.5× faster than PyTorch; batch size changes little</h2>
+<div class="row" style="gap:40px">
+<div class="grow anim d1">
+<img src="assets/b1222850aeed11ad13b4a502d9e48e94.png" alt="Two charts by batch size 1, 2, 4, 8: throughput stays near 6 frames per second for OpenVINO and near 1 for PyTorch and ONNX; latency per batch grows linearly with batch size" class="figure" style="width:100%;height:330px">
+<table class="tbl tight" style="margin-top:20px"><tr><th>Runtime</th><th>ms/frame, batch 1</th><th>ms/frame, batch 8</th></tr>
+<tr><td>PyTorch</td><td>937</td><td>1157</td></tr>
+<tr><td>ONNX Runtime FP32</td><td>828</td><td>908</td></tr>
+<tr class="hl"><td>OpenVINO INT8</td><td>170</td><td>167</td></tr></table>
+</div>
+<div class="col anim d2" style="width:520px;gap:20px">
+<div class="card"><h3>Findings</h3><ul class="bul">
+<li>OpenVINO: ~6 frames/s at any batch</li>
+<li>FP32, FP16, INT8 near equal: AMX runs FP32 as bf16</li>
+<li>ONNX FP16: slower, out of RAM at batch 8</li>
+<li>8 cameras via gRPC: 1.45 s of a 15 s tick</li></ul></div>
+<div class="card cool"><h3>tests/test_benchmark.py · 13</h3><p>8 results in order · batch counts equal single-frame counts · full batch within the real-time budget.</p></div>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 2</span> · 22</span></div>
+<aside>1 warm-up and 5 timed runs per setting, real frames, each runtime in its own process. The system needs 0.53 frames per second for 8 cameras every 15 seconds, so OpenVINO INT8 has more than ten times headroom.</aside>
+</section>
+<section id="deployment">
+<p class="eyebrow">08 · Deployment &amp; DevOps</p>
+<h2>Local · Cloud · Edge: one codebase</h2>
+<div class="grid3 anim d1" style="margin-bottom:32px">
+<div class="card"><h3>Local</h3><p>docker compose up runs Lab 1; docker-compose.accelerated.yml runs Lab 2 with 8 cameras, Dockerfile.cpu (OpenVINO + ONNX Runtime). A batch of 8 takes 1.7–1.9 s in Docker.</p></div>
+<div class="card"><h3>Cloud</h3><p>The same stack starts in a GitHub Codespace (2 cores, free tier) for a live demo, with no install on the presenter’s laptop.</p></div>
+<div class="card"><h3>Edge</h3><p>CPU-only by design: OpenVINO INT8, 9.9 MB, about 6 frames/s on 2 cores. Video stays on the machine; only counts leave it.</p></div>
+</div>
+<p class="eyebrow anim d2">Reproducible toolchain</p>
+<div class="grid4 anim d2">
+<div class="card cool"><h3>Python</h3><p>pinned requirements.txt, params.yaml for every threshold</p></div>
+<div class="card cool"><h3>Docker</h3><p>multi-target Dockerfile, Dockerfile.cpu, Dockerfile.gpu</p></div>
+<div class="card cool"><h3>GitHub Actions</h3><p>lint → tests + coverage → build 4 images</p></div>
+<div class="card cool"><h3>pytest</h3><p>gRPC, batch and benchmark tests on the real model</p></div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">DevOps</span> · 23</span></div>
+<aside>Everything runs from the repo: the same images serve the local run and the Codespaces demo. The GPU path exists as code but was not tested.</aside>
+</section>
+<section id="contribution">
+<p class="eyebrow">Individual contribution</p>
+<h2>My part in Lab 1 and Lab 2</h2>
+<table class="tbl anim d1"><tr><th style="width:520px">Area</th><th style="width:120px">Lab</th><th>What I did</th><th style="width:420px">Evidence</th></tr>
+<tr><td>[e.g. dataset labelling and split]</td><td>1</td><td>[short description]</td><td>[file, commit or result]</td></tr>
+<tr><td>[e.g. gRPC server and error handling]</td><td>1</td><td>[short description]</td><td>[file, commit or result]</td></tr>
+<tr><td>[e.g. OpenVINO INT8 export and benchmark]</td><td>2</td><td>[short description]</td><td>[file, commit or result]</td></tr>
+<tr><td>[e.g. 8-camera ingestion and batching]</td><td>2</td><td>[short description]</td><td>[file, commit or result]</td></tr></table>
+<div class="grid2 anim d2" style="margin-top:32px">
+<div class="card hot"><p class="eyebrow">My share of the two labs</p><p class="num hotnum">[__%]</p></div>
+<div class="card"><p class="eyebrow">Repository</p><p>Private GitHub repo khacbac/caurong-detector, with viewer access for the instructor.</p></div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Contribution</span> · 24</span></div>
+<aside>Fill in the bracketed cells with your actual tasks before submitting.</aside>
+</section>
+<section id="conclusion" class="statement">
+<p class="eyebrow">Conclusion</p>
+<h2>A complete, accelerated counting pipeline on a CPU</h2>
+<div class="big4 anim d1" style="margin-bottom:36px">
+<div class="card"><p class="num">±8%</p><p class="lbl">count error vs hand counts</p></div>
+<div class="card"><p class="num">5.5×</p><p class="lbl">faster than PyTorch (OpenVINO INT8)</p></div>
+<div class="card"><p class="num">9.9 MB</p><p class="lbl">INT8 model, 27% of FP32</p></div>
+<div class="card"><p class="num">8</p><p class="lbl">cameras in one 1.45 s batch</p></div>
+</div>
+<div class="grid2 anim d2">
+<div class="card"><h3>Lab 1 delivered</h3><ul class="bul"><li>YOLO26s fine-tuned on our camera, tiled for small motorbikes</li><li>gRPC inference + resilient RTSP ingestion</li><li>Docker Compose stack, 16 gRPC tests</li></ul></div>
+<div class="card"><h3>Lab 2 delivered</h3><ul class="bul"><li>ONNX and OpenVINO exports, INT8 via NNCF</li><li>DetectBatch server with automatic engine choice</li><li>8-camera ingestion, benchmark, 13 tests</li></ul></div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Conclusion</span> · 25</span></div>
+<aside>The two numbers that matter most: counts within about 8 percent of a human, and eight cameras handled in under 1.5 seconds of every 15-second tick on two CPU cores.</aside>
+</section>
+<section id="reflection">
+<p class="eyebrow">09 · Reflection</p>
+<h2>Limitations and improvement roadmap</h2>
+<div class="grid2 anim d1">
+<div class="card"><h3>Current limitations</h3><ul class="bul">
+<li><b>Small dataset</b>: 30 tiles; only 2 buses and 10 trucks, so those classes are unreliable.</li>
+<li><b>Optimistic car number</b>: the 0.45 threshold was tuned on the same 9 evaluation frames.</li>
+<li><b>Daytime only</b>: no night or rain frames evaluated yet.</li>
+<li><b>No GPU</b>: TensorRT written but never run; speeds hold only for this AMX CPU.</li>
+<li><b>One video, 8 times</b>: the 8 cameras replay one real clip at offsets, not 8 viewpoints.</li></ul></div>
+<div class="card cool"><h3>Improvement roadmap</h3><ul class="bul">
+<li><b>Grow the data</b>: more tiles, night and rain, more buses and trucks.</li>
+<li><b>Independent test set</b>: hand-count frames not used for tuning.</li>
+<li><b>TensorRT on a GPU</b>: measure FP16 and real batching gains.</li>
+<li><b>Tracking</b>: ByteTrack to count flows, not just density.</li>
+<li><b>MLOps</b>: registry, drift alerts, more cameras (done later in the Final project).</li></ul></div>
+</div>
+<div class="card hot anim d2" style="margin-top:28px"><p><b>Lessons:</b> judge a counter by counts, not only mAP · benchmark before trusting theory (INT8 and batching gained less than expected on this CPU) · re-check accuracy after every export.</p></div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Reflection</span> · 26</span></div>
+<aside>The most useful lesson was measuring before believing: both INT8 speed-up and batching gains were smaller than the theory suggested on this hardware, and the report says why.</aside>
+</section>
+<section id="thanks" class="dark" data-transition="fade">
+<div style="margin:auto 0" class="anim">
+<p class="eyebrow">DDM501 · AI DevOps · Vehicle Counting at Tay Cau Rong</p>
+<h1 class="cover-title" style="font-size:120px">Thank you</h1>
+<p class="lead" style="color:#B9C3D8;margin-bottom:48px">Questions and discussion welcome</p>
+<p style="font-size:28px;color:#F3F1EA;font-weight:600">Ho Khac Bac · Team ABNQ: Ho Khac Bac · Dang Thanh Nhan · Le Trong Quang · Nguyen Viet Anh</p>
+<p style="font-size:26px;color:#B9C3D8">Instructor: Tuan Pham</p>
+<p style="font-size:24px;color:#B9C3D8;margin-top:24px">YOLO26s + gRPC microservices · Docker · MediaMTX · OpenVINO INT8 · ONNX Runtime · pytest</p>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Q&amp;A</span> · 27</span></div>
+<aside>Thank you. Happy to take questions.</aside>
+</section>
+
+</body></html>

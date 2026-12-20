@@ -1,0 +1,15 @@
+<section id="batching">
+<p class="eyebrow">Lab 2 · Why batching</p>
+<h2>Batching pays on GPUs; on 2 CPU cores it does not</h2>
+<div class="grid2 anim d1" style="margin-bottom:32px">
+<div class="card"><h3>The theory (GPU)</h3><ul class="bul"><li>One 640² tile leaves thousands of GPU cores idle</li><li>A batch of N frames → one forward pass</li><li>Host-to-device copies are amortised</li></ul></div>
+<div class="card hot"><h3>Our hardware (2 CPU cores)</h3><ul class="bul"><li>Each frame is already a batch of <b>4 tiles</b></li><li>4 tiles keep both cores busy</li><li>More frames → latency grows almost linearly</li></ul></div>
+</div>
+<div class="big3 anim d2">
+<div class="card"><p class="eyebrow">Batch 1</p><p class="num" style="font-size:56px">170 ms</p><p class="lbl">per frame, OpenVINO INT8</p></div>
+<div class="card"><p class="eyebrow">Batch 8</p><p class="num" style="font-size:56px">167 ms</p><p class="lbl">per frame: same throughput, 1.34 s per batch</p></div>
+<div class="card cool"><p class="eyebrow">What batching buys here</p><p class="num" style="font-size:56px">8 → 1</p><p class="lbl">network calls per 15 s tick for 8 cameras</p></div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 2</span> · 19</span></div>
+<aside>We expected batching to raise throughput, as in the lecture. Measuring showed it does not on this CPU. We kept it anyway because one call for eight cameras is simpler and cheaper on the network, and it will pay off on a GPU.</aside>
+</section>

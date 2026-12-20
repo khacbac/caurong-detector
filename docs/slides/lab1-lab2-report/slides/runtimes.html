@@ -1,0 +1,12 @@
+<section id="runtimes">
+<p class="eyebrow">Lab 2 · Runtime acceleration</p>
+<h2>Three runtimes, one engine picked automatically</h2>
+<div class="grid3 anim d1" style="margin-bottom:32px">
+<div class="card hot"><p class="eyebrow">Intel OpenVINO · our choice</p><ul class="bul"><li>Tuned for Intel CPUs</li><li>Uses AVX-512 VNNI and AMX</li><li>INT8 via NNCF quantization</li></ul></div>
+<div class="card"><p class="eyebrow">ONNX Runtime</p><ul class="bul"><li>Cross-platform engine</li><li>FP32 export with dynamic batch</li><li>Always-available fallback</li></ul></div>
+<div class="card"><p class="eyebrow">NVIDIA TensorRT</p><ul class="bul"><li>Layer fusion, kernel tuning</li><li>FP16 engine via Dockerfile.gpu</li><li>Code ready, not run: no GPU</li></ul></div>
+</div>
+<div class="card cool anim d2"><h3>Automatic engine choice in the server</h3><p>ENGINE=auto tries, in order: <b>TensorRT FP16</b> (if CUDA) → <b>OpenVINO INT8</b> → OpenVINO FP16 → OpenVINO FP32 → ONNX FP32 → ONNX FP16 → PyTorch. The order comes from our own benchmark, and HealthCheck reports which engine is serving.</p></div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 2</span> · 18</span></div>
+<aside>PyTorch's eager graph adds Python overhead and unfused layers. Compiling ahead of time removes that. On this CPU OpenVINO is the clear winner, so it sits first after TensorRT.</aside>
+</section>

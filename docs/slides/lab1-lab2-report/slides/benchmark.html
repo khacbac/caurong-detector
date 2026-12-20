@@ -1,0 +1,23 @@
+<section id="benchmark">
+<p class="eyebrow">Lab 2 · Performance testing (20%)</p>
+<h2>OpenVINO is 5.5× faster than PyTorch; batch size changes little</h2>
+<div class="row" style="gap:40px">
+<div class="grow anim d1">
+<img src="/_blob/b1222850aeed11ad13b4a502d9e48e94" alt="Two charts by batch size 1, 2, 4, 8: throughput stays near 6 frames per second for OpenVINO and near 1 for PyTorch and ONNX; latency per batch grows linearly with batch size" class="figure" style="width:100%;height:330px">
+<table class="tbl tight" style="margin-top:20px"><tr><th>Runtime</th><th>ms/frame, batch 1</th><th>ms/frame, batch 8</th></tr>
+<tr><td>PyTorch</td><td>937</td><td>1157</td></tr>
+<tr><td>ONNX Runtime FP32</td><td>828</td><td>908</td></tr>
+<tr class="hl"><td>OpenVINO INT8</td><td>170</td><td>167</td></tr></table>
+</div>
+<div class="col anim d2" style="width:520px;gap:20px">
+<div class="card"><h3>Findings</h3><ul class="bul">
+<li>OpenVINO: ~6 frames/s at any batch</li>
+<li>FP32, FP16, INT8 near equal: AMX runs FP32 as bf16</li>
+<li>ONNX FP16: slower, out of RAM at batch 8</li>
+<li>8 cameras via gRPC: 1.45 s of a 15 s tick</li></ul></div>
+<div class="card cool"><h3>tests/test_benchmark.py · 13</h3><p>8 results in order · batch counts equal single-frame counts · full batch within the real-time budget.</p></div>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 2</span> · 22</span></div>
+<aside>1 warm-up and 5 timed runs per setting, real frames, each runtime in its own process. The system needs 0.53 frames per second for 8 cameras every 15 seconds, so OpenVINO INT8 has more than ten times headroom.</aside>
+</section>

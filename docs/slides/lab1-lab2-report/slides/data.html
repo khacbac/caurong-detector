@@ -1,0 +1,24 @@
+<section id="data">
+<p class="eyebrow">03 · Data collection</p>
+<h2>Dataset: our own camera, tiled and hand-corrected</h2>
+<div class="row" style="gap:48px">
+<div class="col anim d1" style="width:880px;gap:20px">
+<div class="card"><h3>Source · 0511.vn Tay Cau Rong camera</h3><p>15 frames cut into 30 tiles of 480×500 around the junction. A VisDrone model pre-labelled them; we corrected every box by hand in CVAT. Separate test set: 9 full frames, 650 vehicles hand-counted.</p></div>
+<div class="big3">
+<div class="card" style="padding:20px 28px"><p class="num" style="font-size:52px">24</p><p class="lbl">train tiles</p></div>
+<div class="card" style="padding:20px 28px"><p class="num" style="font-size:52px">6</p><p class="lbl">val tiles</p></div>
+<div class="card" style="padding:20px 28px"><p class="num" style="font-size:52px">803</p><p class="lbl">boxes</p></div>
+</div>
+<table class="tbl tight"><tr><th>Class</th><th>Boxes</th><th>Note</th></tr>
+<tr><td>motorbike</td><td>474</td><td>6–10 px wide in the full frame</td></tr>
+<tr><td>car</td><td>317</td><td></td></tr>
+<tr><td>truck · bus</td><td>10 · 2</td><td>too few to learn reliably</td></tr></table>
+</div>
+<div class="grow anim d2">
+<img src="/_blob/4e9d98cf5500139fce3400987cf01684" alt="Ultralytics training mosaic of camera tiles with labelled boxes: cars and motorbikes" class="figure" style="width:100%;height:600px;object-fit:contain;background:#FCFBF8">
+<p class="cap">Training mosaic from our tiles (Ultralytics), YOLO label format: class x_center y_center width height, normalized 0–1.</p>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Data</span> · 7</span></div>
+<aside>The dataset is small on purpose: it is our real camera, and every box was checked by a person. The hand-counted evaluation frames are separate from training and matter more than mAP for a counter.</aside>
+</section>

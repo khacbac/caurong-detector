@@ -1,0 +1,25 @@
+<section id="multistream">
+<p class="eyebrow">Lab 2 · Batch &amp; Multi-stream (45%)</p>
+<h2>Batched server + 8-camera ingestion</h2>
+<div class="row" style="gap:40px">
+<div class="grow col anim d1" style="gap:24px">
+<div class="card"><h3>Batched inference server (25%)</h3><ul class="bul">
+<li><b>DetectBatch</b> takes 1–8 frames, any mix of cameras</li>
+<li>All tiles of all frames go through the model in one call</li>
+<li>One corrupt frame gets an <b>error</b> field; the rest still return</li>
+<li>Empty or oversized batch → INVALID_ARGUMENT</li></ul></div>
+<div class="card"><h3>Multi-stream ingestion (20%)</h3><ul class="bul">
+<li>8 RTSP cameras replay real footage, 37 s apart</li>
+<li>One thread per camera keeps its stream drained</li>
+<li>All cameras sample on the same 15 s clock</li>
+<li>Send when the batch is full or MAX_WAIT_MS passes</li>
+<li>Bounded queue: overflow frames are dropped and counted</li></ul></div>
+</div>
+<div class="anim d2" style="width:720px">
+<img src="/_blob/44fe5d0fdb1d1acc355ac376a5b05662" alt="Live viewer page: one camera stream playing, the latest analysed frame with counts, and a grid of the 8 cameras with car and motorbike counts" class="figure" style="width:720px;height:518px;object-fit:cover;object-position:top">
+<p class="cap">8 cameras → one DetectBatch every 15 s; per-camera counts shown in a live viewer page.</p>
+</div>
+</div>
+<div class="footer"><span>DDM501 · Vehicle Counting at Tay Cau Rong (YOLO26 + gRPC)</span><span><span class="tag">Lab 2</span> · 21</span></div>
+<aside>Sampling on a shared clock is what makes the eight frames of one tick arrive together and leave in one batch. A dropped camera does not hold the others back because of the max-wait timeout.</aside>
+</section>

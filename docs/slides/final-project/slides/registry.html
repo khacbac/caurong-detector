@@ -1,0 +1,16 @@
+<section id="registry">
+<p class="eyebrow">02 · Model registry</p>
+<h2>Sáu version, chỉ một qua cổng</h2>
+<table class="tbl anim d1">
+<tr><th>Version</th><th>Model</th><th>Ô tô</th><th>Xe máy</th><th>r xe máy</th><th>MAE/khung</th><th>Phía xa</th><th>Cổng</th></tr>
+<tr><td>v1</td><td>danang-finetune (15 epoch)</td><td>−94%</td><td>−98%</td><td>−0,04</td><td>46,4</td><td>0%</td><td>chặn</td></tr>
+<tr><td>v2</td><td>visdrone-base (chưa fine-tune)</td><td>−15%</td><td>−76%</td><td>0,74</td><td>36,0</td><td>49%</td><td>chặn</td></tr>
+<tr><td>v3</td><td>colab-finetune (dừng epoch 21)</td><td>−16%</td><td>−78%</td><td>0,76</td><td>36,8</td><td>46%</td><td>chặn</td></tr>
+<tr class="hl"><td>v4</td><td>retrain-60ep · đang dùng</td><td>+8%</td><td>−7%</td><td>0,92</td><td>10,7</td><td>79%</td><td>qua · @champion</td></tr>
+<tr><td>v5</td><td>train lại, seed 1</td><td>+2%</td><td>−25%</td><td>0,78</td><td>15,6</td><td>75%</td><td>chặn</td></tr>
+<tr><td>v6</td><td>train lại, seed 2</td><td>−1%</td><td>−7%</td><td>0,84</td><td>13,1</td><td>80%</td><td>chặn</td></tr>
+</table>
+<p class="lead anim d2" style="margin-top:32px">Lịch sử đầy đủ được ghi lại, so sánh được, truy được tới dữ liệu và commit. Bảng được sinh tự động từ MLflow, không chép tay.</p>
+<div class="footer"><span>Nhóm ABNQ · DDM501.22 · Sai lệch = tổng model so với đếm tay trên 9 khung</span><span>13</span></div>
+<aside>Toàn bộ lịch sử model của nhóm nằm trong registry. Ba model đầu bị chặn vì đếm thiếu xe máy nặng. v4 là model đang dùng. Hai dòng cuối là thí nghiệm quan trọng nhất, ở slide sau.</aside>
+</section>
