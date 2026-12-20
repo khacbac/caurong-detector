@@ -10,6 +10,7 @@ Hai bộ slide của nhóm ABNQ cho môn DDM501.22. Mỗi bộ có bản PDF đ�
 ## Mỗi thư mục gồm
 
 - `*.pdf`: bản PDF, mỗi trang một slide 1920×1080.
+- `lab1-lab2-report/Lab1_Lab2_report_HoKhacBac.pptx`: bản PowerPoint của báo cáo cá nhân, mỗi slide là một ảnh 1920×1080 kèm ghi chú thuyết trình (chữ trên slide không sửa trực tiếp được).
 - `index.html`: toàn bộ slide trên một trang, mở trực tiếp bằng trình duyệt (cần mạng để tải font Google).
 - `slides/*.html`, `deck.css`, `deck.json`: mã nguồn từng slide, thứ tự slide nằm ở `order` trong `deck.json`. Ghi chú thuyết trình nằm trong thẻ `<aside>` của mỗi slide.
 - `assets/`: ảnh dùng trong slide.
